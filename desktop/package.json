@@ -1,7 +1,7 @@
 {
   "name": "prontuarios",
   "productName": "Prontuários",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Sistema de Prontuários — busca, cadastro, termos e impressão",
   "main": "main.js",
   "author": "Clínica",
@@ -12,7 +12,7 @@
     "dist": "electron-builder"
   },
   "devDependencies": {
-    "electron": "35.7.5",
+    "electron": "45.6.1",
     "electron-builder": "26.18.0"
   },
   "build": {
