@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest, macos-15-intel]   # Mac Intel: fila menor no GitHub; o instalador é universal (roda em M1/M2/M3/M4/M5 também)
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -46,6 +46,7 @@ jobs:
 
   publicar:
     needs: gerar
+    if: ${{ !cancelled() }}   # publica o que ficou pronto, mesmo se um dos dois falhar
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
