@@ -117,7 +117,7 @@ legend{font-weight:700;padding:0 6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 14px}
 label span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
 label.full{grid-column:1/-1}
-.sn{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--line)}.sn span{margin:0;font-weight:500}.snq{grid-template-columns:minmax(0,1fr) 96px minmax(0,.8fr)}
+.sn{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--line)}.sn span{margin:0;font-weight:500}.snq{grid-template-columns:minmax(0,1fr) 96px minmax(0,.8fr)}.sno{grid-template-columns:minmax(0,1fr) 180px}
 @media(max-width:600px){.snq{grid-template-columns:minmax(0,1fr) 96px}.snq input{grid-column:1/-1}}
 .fbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .numprev{font-size:15px}
@@ -281,6 +281,16 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}
 .paper table{width:100%;border-collapse:collapse;margin:6px 0 10px}.paper td,.paper th{border:1px solid #bbb;padding:5px 7px;vertical-align:top;text-align:left}
 .paper .dp td:nth-child(odd){background:#f3f3f1;width:15%;color:#444;font-size:12px}
 .paper p{margin:0 0 8px;text-align:justify;orphans:3;widows:3}.paper p.h{margin-top:12px;break-after:avoid;page-break-after:avoid}.paper h2,.paper h3{break-after:avoid;page-break-after:avoid}.paper tr,.paper .dp,.paper .fim,.paper .lab{break-inside:avoid;page-break-inside:avoid}.paper ul{margin:0 0 6px;padding-left:20px}.paper li{margin:0 0 3px}.paper .ln{border-bottom:1px solid #999;height:20px}
+.paper .anT{text-align:center;margin:0 0 3mm}.paper .anT h2{margin:0;font-size:19px;letter-spacing:.01em}.paper .anT small{color:#777;font-size:11.5px}
+.paper .dg{display:grid;gap:1.5mm 5mm;margin:0 0 2mm}.paper .fl{font-size:9.5px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:#222}.paper .fv{border-bottom:1px solid #999;min-height:17px;padding:1px 0;font-size:12px}
+.paper .lgpd{border:1px solid #ccc;border-radius:2mm;background:#f2f2f2;color:#555;font-size:10.3px;line-height:1.45;padding:2.5mm 4mm;margin:1mm 0 3mm;text-align:justify}
+.paper .sb{background:#111;color:#fff;font-weight:700;font-size:11px;padding:1mm 3mm;margin:3mm 0 1mm;letter-spacing:.02em;break-after:avoid;page-break-after:avoid}
+.paper table.aq{margin:0 0 1mm;font-size:11px;line-height:1.25}.paper table.aq td{border:0;border-bottom:1px solid #d8d8d8;padding:.6mm 1.5mm;vertical-align:middle}.paper table.aq tr:nth-child(even) td{background:#f3f3f3}.paper table.aq tr.hd td{background:none;border:0;font-size:8.5px;color:#888;text-transform:uppercase;padding:0 1.5mm}
+.paper .aq .n{width:7mm;text-align:right;font-weight:700;padding-right:2mm}.paper .aq .r{width:27mm;white-space:nowrap}.paper .aq .e{width:46mm;vertical-align:top}.paper .aq .e small{display:block;font-size:7px;color:#888;line-height:1}.paper .aq .e div{border-bottom:1px solid #999;min-height:10px;font-size:10.5px;line-height:1.2}
+.paper .cb{display:inline-block;width:3.2mm;height:3.2mm;border:1px solid #333;vertical-align:-2px;margin-right:1.2mm;text-align:center;line-height:3mm;font-size:9px;font-weight:700}
+.paper .op{display:grid;margin-top:.8mm}.paper .ln2{border-bottom:1px solid #bbb;height:7mm}
+.paper table.aut{margin:0 0 2mm;width:auto}.paper table.aut td{border:0;padding:.6mm 6mm .6mm 0;font-weight:600;font-size:11px}
+.paper .as{break-inside:avoid;page-break-inside:avoid}.paper .sig2{display:grid;grid-template-columns:1fr 1fr;gap:12mm;margin-top:6mm;text-align:center;font-size:10.5px;color:#666}.paper .sig1{width:50%;margin:6mm auto 0;text-align:center;font-size:10.5px;color:#666}.paper .sl{border-bottom:1px solid #111;min-height:5mm;font-size:12px;color:#111;margin-bottom:1mm}
 .paper .sig{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:40px;text-align:center}.paper .sig div{border-top:1px solid #111;padding-top:4px;font-size:12px}
 .paper .loc{margin-top:16px;text-align:right}
 .paper .lab{width:92mm;border:1px solid #111;border-radius:3mm;padding:5mm;display:grid;grid-template-columns:14mm 1fr;gap:4mm;align-items:center}
@@ -332,11 +342,76 @@ const cor=n=>CORES[+String(n).slice(-1)]||'#999';
 const CFG0={nome:'Sua Clínica',endereco:'',telefone:'',cnpj:'',cidade:'',responsavel:'',inicio:1,porGaveta:300,profissionais:'',logo:'',marca:'1'};
 const S={pac:new Map(),cfg:{...CFG0},termos:{},db:null,dl:null,demo:false,pronto:false,canEdit:true,podeGravar:true,view:'busca',atual:null,editando:null,modo:'cpf',lim:200,doc:null,fech:{},obsDraft:{},holder:'t'+Math.random().toString(36).slice(2)};
 
-const QH=[['tratamento','Já fez algum tipo de tratamento estético?',1],['medicamento','Faz uso de algum medicamento?',1],['alergia','Tem alguma alergia (medicamentos, anestesia, etc) ?',1],['fumante','É ou já foi fumante?',0],['acidos','Usa ou já usou ácidos na pele?',1],['sol','Possui muita exposição ao sol?',0],['gestante','É gestante?',0],['cuidadoFacial','Faz algum tipo de cuidado diário estético facial?',1],['tratMedico','Está sob algum tipo de tratamento médico?',1],['cirurgia','Já fez alguma cirurgia ou procedimento de harmonização facial?',1],['exercicio','Pratica algum exercício físico?',0],['alimentacao','Tem uma alimentação balanceada?',0],['dermato','Alguma patologia dermatológica?',1],['anticoncepcional','Método anticoncepcional?',1],['ciclo','Ciclo menstrual regular?',0],['reposicao','Reposição Hormonal?',0],['protese','Tem alguma prótese?',0],['acne','Hereditariedade de acne?',0],['hematomas','Tem hematomas com facilidade?',0],['varizes','Tem varizes e/ou varicose?',0],['vascular','Tem alguma alteração vascular? (petéquias, cianose, eritema, etc)',1],['manchas','Possui manchas na pele? (hipocromia, cloasma, melasma, acromia, etc)',1],['formacao','Tem alguma formação sólida na pele? (nódulos, pápula, verruga, sequela, cicatriz)',1],['infecto','Tem alguma doença infectocontagiosa?',1],['orgaos','Tem alguma doença nos órgãos essenciais? (rim, fígado, etc)',1],['desmaio','Já sofreu algum desmaio ou convulsão?',1],['trauma','Já sofreu algum trauma na face?',1],['cardio','Tem alguma doença cardiovascular?',1],['respiratorio','Tem ou já teve algum distúrbio respiratório?',1],['alcool','Faz uso de bebida alcoólica com frequência?',1],['peso','Perdeu ou ganhou peso ultimamente?',1],['diabetes','Tem diabetes?',1],['roacutan','Faz uso de roacutan?',1],['queloide','Possui predisposição para queloides?',0],['lactante','É lactante?',0]];
+// Ficha de Anamnese MonMed 2.0 — [chave, pergunta, tipo]: '' = Sim/Não · texto = Sim/Não + especificar (o texto é a dica) · lista = opções · número = resposta aberta
+const AQ=[
+['2. Histórico estético',[
+ ['tratamento','Já fez algum tipo de tratamento estético?','Qual?'],
+ ['cirurgia','Já fez cirurgia plástica ou procedimento de harmonização facial?','Qual? Quando?'],
+ ['toxina','Aplicou toxina botulínica ou preenchedor nos últimos 6 meses?','Qual? Quando?'],
+ ['acidos','Usa ou já usou ácidos na pele?','Qual?'],
+ ['cuidadoFacial','Faz algum cuidado diário com a pele do rosto (skincare)?','O quê?'],
+ ['roacutan','Usa ou usou Roacutan (isotretinoína) nos últimos 6 meses?','Quando parou?'],
+ ['sol','Tem muita exposição ao sol?','Usa protetor solar?']]],
+['3. Saúde geral',[
+ ['tratMedico','Está sob algum tipo de tratamento médico?','Qual?'],
+ ['medicamento','Faz uso de algum medicamento controlado?','Qual?'],
+ ['anticoag','Usa anticoagulante, AAS ou anti-inflamatório com frequência?','Qual?'],
+ ['alergia','Tem alguma alergia (medicamentos, anestésicos, látex, etc.)?','Qual?'],
+ ['cardio','Tem alguma doença cardiovascular (incluindo hipertensão)?','Qual?'],
+ ['diabetes','Tem diabetes?','Tipo / controle'],
+ ['respiratorio','Tem ou já teve algum distúrbio respiratório?','Qual?'],
+ ['orgaos','Tem alguma doença em órgãos essenciais (rim, fígado, etc.)?','Qual?'],
+ ['infecto','Tem alguma doença infectocontagiosa?','Qual?'],
+ ['autoimune','Tem alguma doença autoimune?','Qual?'],
+ ['hemorragia','Tem histórico de hemorragia ou problema de coagulação?','Qual?'],
+ ['hematomas','Tem hematomas com facilidade?',''],
+ ['varizes','Tem varizes e/ou varicose?',''],
+ ['vascular','Tem alguma alteração vascular (petéquias, cianose, eritema, etc.)?','O quê?'],
+ ['desmaio','Já teve desmaio ou convulsão?','Quando?'],
+ ['herpes','Tem herpes labial recorrente?','Frequência'],
+ ['protese','Tem prótese ou implante (inclusive metálico ou marca-passo)?','Qual?'],
+ ['fobia','Tem algum tipo de fobia (ex.: agulhas)?','Qual?']]],
+['4. Saúde hormonal',[
+ ['gestante','É gestante ou lactante?',''],
+ ['anticoncepcional','Faz uso de algum método anticoncepcional?','Qual?'],
+ ['ciclo','Ciclo menstrual regular?',''],
+ ['reposicao','Faz reposição hormonal?','Qual?'],
+ ['anabolizante','Faz uso de algum tipo de anabolizante?','Qual?']]],
+['5. Pele',[
+ ['dermato','Tem alguma patologia dermatológica?','Qual?'],
+ ['manchas','Possui manchas na pele (hipocromia, cloasma, melasma, acromia, etc.)?','Local?'],
+ ['formacao','Tem alguma formação sólida na pele (nódulo, pápula, verruga, cicatriz)?','Qual? Local?'],
+ ['queloide','Possui predisposição a queloides?',''],
+ ['acne','Tem hereditariedade de acne?',''],
+ ['trauma','Já sofreu algum trauma na face?','Qual? Quando?']]],
+['6. Hábitos de vida',[
+ ['fumante','É ou já foi fumante?','Há quanto tempo?'],
+ ['alcool','Faz uso de bebida alcoólica com frequência?','Frequência'],
+ ['drogas','Faz uso de algum tipo de droga ilícita?',''],
+ ['exercicio','Pratica algum exercício físico?','Qual? Frequência'],
+ ['nutricional','Faz acompanhamento nutricional?',''],
+ ['peso','Perdeu ou ganhou peso recentemente?','Quanto?'],
+ ['alimentacao','Como você considera seus hábitos alimentares?',['Muito ruim','Ruim','Bom','Ótimo']],
+ ['intestino','Funcionamento intestinal — vou ao banheiro:',['1–2x por semana','3–4x por semana','1–2x por dia','3x ou mais por dia']]]],
+['7. Covid-19',[
+ ['covid','Já teve Covid-19?','Quando? (mês/ano)'],
+ ['vacina','Tomou vacina contra a Covid-19?','Data da última dose']]],
+['8. Aspectos emocionais e expectativas',[
+ ['traumaEmoc','Passou por algum trauma ou situação difícil recentemente?','Qual?'],
+ ['parecido','Deseja ficar parecido(a) com alguém?','Quem?'],
+ ['restricao','Possui alguma restrição de cunho biológico ou social (ex.: religiosa)?','Qual?'],
+ ['satisfacao','De 1 a 5, qual seu nível de satisfação atual com sua autoestima e felicidade?',['1','2','3','4','5']],
+ ['medAtuais','Quais medicamentos você usa atualmente (controlados ou não)? Informe a dose.',3],
+ ['expectativa','Qual sua expectativa com o resultado do tratamento?',3]]]];
+{let n=0;for(const [,qs] of AQ)for(const q of qs)q.n=++n}
+const LGPD='Em respeito à Lei Geral de Proteção de Dados – LGPD (Lei nº 13.709/2018), sobretudo ao princípio da finalidade, informamos que os dados pessoais e de saúde coletados nesta ficha serão utilizados exclusivamente para o diagnóstico inicial e para avaliar a possibilidade de realização de procedimentos estéticos. As informações serão armazenadas de forma segura no prontuário do paciente pelo período necessário ao cumprimento dessa finalidade e das obrigações legais aplicáveis.';
+const TERMO_AN='Declaro que as informações prestadas nesta ficha são verdadeiras e completas, e que não omiti dados sobre minha saúde que possam interferir nos procedimentos. Comprometo-me a informar a clínica sobre qualquer alteração no meu estado de saúde ou no uso de medicamentos. Autorizo o tratamento dos meus dados pessoais e de saúde para as finalidades descritas nesta ficha, nos termos da LGPD.';
 const ANAM=[
-['Dados complementares',[['profissao','Profissão','text'],['estadoCivil','Estado civil','text'],['emergencia','Contato de emergência (nome e telefone)','text'],['objetivo','Objetivo da consulta','area']]],
-['Histórico',QH.map(([k,l,q],i)=>[k,(i+1)+'. '+l,q?'snq':'sn'])],
-['Avaliação física e observações',[['avaliacao','Avaliação física e observações','area']]]];
+['Avaliação',[['dataAval','Data da avaliação','date'],['profResp','Profissional responsável','text','prof']]],
+['1. Dados pessoais (complemento do cadastro)',[['estadoCivil','Estado civil','text','half'],['profissao','Profissão','text','half'],['emergencia','Contato de emergência (nome e telefone)','text','half'],['comoConheceu','Como conheceu a clínica?','text','half'],['objetivo','Objetivo da consulta / queixa principal','area']]],
+...AQ.map(([s,qs])=>[s,qs.map(q=>[q[0],q.n+'. '+q[1],Array.isArray(q[2])?'opt':typeof q[2]==='number'?'area':q[2]?'snq':'sn',q[2]])]),
+['9. Termo de responsabilidade e consentimento',[['autFoto','Autorizo o registro fotográfico para fins de prontuário','sn'],['autDivulg','Autorizo o uso das minhas imagens em divulgação da clínica','sn']]],
+['10. Avaliação física — anotações do profissional',[['avaliacao','Avaliação física — anotações do profissional','area']]]];
 
 const FIXOS=[['anamnese','Ficha de anamnese','Preenchida pelo sistema ou em branco para o paciente'],['evolucao','Ficha de evolução','Registro dos atendimentos, produto e lote'],['etiqueta','Etiqueta da pasta','Número grande com a cor do último dígito']];
 let TPL0={};
@@ -478,10 +553,17 @@ async function salvarCad(e){
 
 /* ---------- anamnese ---------- */
 function formAnam(n,primeira){
-  const p=S.pac.get(n);if(!p)return;S.atual=n;const r=(p.anamnese&&p.anamnese.r)||{};
+  const p=S.pac.get(n);if(!p)return;S.atual=n;let r=(p.anamnese&&p.anamnese.r)||{};
   $('#anamCab').innerHTML=`${ftab(p.numero)} &nbsp;<b style="color:var(--ink)">${esc(p.nome)}</b> · ${esc(fCPF(p.cpf))}${primeira?'<br>Primeiro atendimento: preencha com o paciente ou salve depois.':''}${p.anamnese?'<br>Última atualização: '+esc(dtBR(p.anamnese.em)):''}`;
   const sel=(k)=>`<select name="${k}" aria-label="Resposta"><option value="">—</option><option${r[k]==='Não'?' selected':''}>Não</option><option${r[k]==='Sim'?' selected':''}>Sim</option></select>`;
-  $('#fAnam').innerHTML=ANAM.map(([s,fs])=>`<fieldset><legend>${s}</legend><div class="grid">${fs.map(([k,l,t])=>t==='sn'?`<label class="sn full"><span>${l}</span>${sel(k)}</label>`:t==='snq'?`<label class="sn snq full"><span>${l}</span>${sel(k)}<input name="${k}_q" value="${esc(r[k+'_q'])}" placeholder="Qual?" aria-label="Qual?"></label>`:t==='area'?`<label class="full"><span>${l}</span><textarea name="${k}" rows="3">${esc(r[k])}</textarea></label>`:`<label class="full"><span>${l}</span><input name="${k}" value="${esc(r[k])}"></label>`).join('')}</div></fieldset>`).join('')+`<p class="err" id="anErr"></p><div class="fbar"><button class="btn pri" type="submit">Salvar anamnese</button><button class="btn" type="button" data-a="anamSalvarImp">Salvar e imprimir</button><button class="btn" type="button" data-a="abrirAtual">Voltar ao prontuário</button></div>`;
+  if(!r.dataAval)r={...r,dataAval:hoje()};if(!r.profResp&&S.cfg.responsavel)r={...r,profResp:S.cfg.responsavel};
+  const fld=([k,l,t,x])=>t==='sn'?`<label class="sn full"><span>${l}</span>${sel(k)}</label>`
+   :t==='snq'?`<label class="sn snq full"><span>${l}</span>${sel(k)}<input name="${k}_q" value="${esc(r[k+'_q'])}" placeholder="${esc(x)}" aria-label="${esc(x)}"></label>`
+   :t==='opt'?`<label class="sn sno full"><span>${l}</span><select name="${k}" aria-label="Resposta"><option value="">—</option>${x.map(o=>`<option${r[k]===o?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`
+   :t==='area'?`<label class="full"><span>${l}</span><textarea name="${k}" rows="3">${esc(r[k])}</textarea></label>`
+   :t==='date'?`<label><span>${l}</span><input type="date" name="${k}" value="${esc(r[k])}"></label>`
+   :`<label${x==='half'||x==='prof'?'':' class="full"'}><span>${l}</span><input name="${k}" value="${esc(r[k])}"${x==='prof'?' list="profs"':''}></label>`;
+  $('#fAnam').innerHTML=`<p class="hint" style="font-size:12.5px;color:var(--muted);margin:0 0 10px">${esc(LGPD)}</p>`+ANAM.map(([s,fs])=>`<fieldset><legend>${s}</legend>${s.startsWith('9.')?`<p style="margin:0 0 10px;font-size:13.5px">${esc(TERMO_AN)}</p>`:''}<div class="grid">${fs.map(fld).join('')}</div></fieldset>`).join('')+`<p class="err" id="anErr"></p><div class="fbar"><button class="btn pri" type="submit">Salvar anamnese</button><button class="btn" type="button" data-a="anamSalvarImp">Salvar e imprimir</button><button class="btn" type="button" data-a="abrirAtual">Voltar ao prontuário</button></div>`;
   show('anam');
 }
 async function salvarAnam(e){
@@ -504,14 +586,36 @@ function folha(corpo){
     `<div class="pg-ftr">${rod}</div>`;
 }
 function anamHTML(p){
-  const r=(p.anamnese&&p.anamnese.r)||{},ln='<div class="ln"></div>',val=v=>v?esc(v):ln;
-  const dados=[['Nome do paciente',p.nome],['Data de nascimento',br(p.nasc)],['Sexo',p.sexo],['Profissão',r.profissao],['Estado civil',r.estadoCivil],['Endereço',[p.endereco,p.cidade,p.cep&&'CEP '+p.cep].filter(Boolean).join(' — ')],['E-mail',p.email],['Telefone',fTel(p.tel)],['Contato de emergência',r.emergencia],['Objetivo da consulta',r.objetivo]];
-  let h='<h3>Dados pessoais</h3><table>'+dados.map(([l,v])=>`<tr><td style="width:28%">${l}</td><td>${val(v)}</td></tr>`).join('')+'</table>';
-  const resp=(k,q)=>r[k]?esc(r[k])+(r[k+'_q']?' — '+esc(r[k+'_q']):''):'Sim ( ) &nbsp; Não ( )'+(q?' &nbsp; Qual? ____________':'');
-  const qs=ANAM[1][1];let rows='';for(let i=0;i<qs.length;i+=2){rows+='<tr>'+[qs[i],qs[i+1]].map(x=>x?`<td style="width:30%">${x[1]}</td><td style="width:20%">${resp(x[0],x[2]==='snq')}</td>`:'<td></td><td></td>').join('')+'</tr>'}
-  h+='<h3>Histórico</h3><table>'+rows+'</table><h3>Termo de responsabilidade</h3><p>Estou ciente e de acordo com todas as informações acima relacionadas.</p>';
-  for(const [s,fs] of ANAM.slice(2))h+=`<h3>${s}</h3><table>${fs.map(([k,l,t])=>`<tr><td style="height:${r[k]?'auto':'38mm'};white-space:pre-wrap">${r[k]?esc(r[k]):''}</td></tr>`).join('')}</table>`;
-  return h+(p.anamnese?'<p style="color:#555">Registrada no sistema em '+esc(dtBR(p.anamnese.em))+'.</p>':'');
+  const r=(p.anamnese&&p.anamnese.r)||{},c=S.cfg,e=v=>v?esc(v):'';
+  const F=(l,v,w)=>`<div${w?` style="grid-column:span ${w}"`:''}><div class="fl">${l}</div><div class="fv">${e(v)}</div></div>`;
+  const cb=on=>`<span class="cb">${on?'✕':''}</span>`;
+  const sn=k=>`${cb(r[k]==='Sim')}Sim &nbsp;&nbsp;${cb(r[k]==='Não')}Não`;
+  const end=[p.endereco,p.cidade].filter(Boolean).join(' — ');
+  let h=`<div class="anT"><h2>FICHA DE ANAMNESE</h2><small>Estética e Harmonização Facial</small></div>
+  <div class="dg" style="grid-template-columns:1fr 1fr 1.6fr">${F('Nº do prontuário',p.numero)}${F('Data da avaliação',br(r.dataAval))}${F('Profissional responsável',r.profResp)}</div>
+  <div class="lgpd">${esc(LGPD)}</div>
+  <div class="sb">1. DADOS PESSOAIS</div>
+  <div class="dg">${F('Nome completo',p.nome)}</div>
+  <div class="dg" style="grid-template-columns:1fr 1.2fr .9fr 1.2fr">${F('Data de nascimento',br(p.nasc))}${F('CPF',fCPF(p.cpf))}${F('Sexo',p.sexo)}${F('Estado civil',r.estadoCivil)}</div>
+  <div class="dg" style="grid-template-columns:1fr 1fr 1.3fr">${F('Profissão',r.profissao)}${F('Telefone / WhatsApp',fTel(p.tel))}${F('E-mail',p.email)}</div>
+  <div class="dg" style="grid-template-columns:3fr 1fr">${F('Endereço',end)}${F('CEP',p.cep)}</div>
+  <div class="dg" style="grid-template-columns:1.7fr 1.3fr">${F('Contato de emergência (nome e telefone)',r.emergencia)}${F('Como conheceu a clínica?',r.comoConheceu)}</div>
+  <div class="dg"><div><div class="fl">Objetivo da consulta / queixa principal</div>${r.objetivo?`<div class="fv" style="white-space:pre-wrap">${esc(r.objetivo)}</div>`:'<div class="fv"></div><div class="fv"></div>'}</div></div>`;
+  AQ.forEach(([s,qs],i)=>{
+    h+=`<div class="sb">${esc(s.toUpperCase())}</div><table class="aq">${i===0?'<tr class="hd"><td></td><td></td><td>Resposta</td><td>Especificar</td></tr>':''}`;
+    for(const [k,l,t] of qs){const n=qs.find(q=>q[0]===k).n;
+      if(Array.isArray(t))h+=`<tr><td class="n">${n}</td><td colspan="3">${esc(l)}<div class="op" style="grid-template-columns:repeat(${t.length},1fr)">${t.map(o=>`<span>${cb(r[k]===o)}${esc(o)}</span>`).join('')}</div></td></tr>`;
+      else if(typeof t==='number')h+=`<tr><td class="n">${n}</td><td colspan="3">${esc(l)}${r[k]?`<div class="fv" style="white-space:pre-wrap;margin-top:1mm">${esc(r[k])}</div>`:'<div class="fv"></div>'.repeat(t)}</td></tr>`;
+      else h+=`<tr><td class="n">${n}</td><td class="q">${esc(l)}</td><td class="r">${sn(k)}</td><td class="e">${t?`<small>${esc(t)}</small><div>${e(r[k+'_q'])}</div>`:''}</td></tr>`;
+    }
+    h+='</table>';
+  });
+  h+=`<div class="sb">9. TERMO DE RESPONSABILIDADE E CONSENTIMENTO</div><p style="margin:2mm 0 2mm;font-size:11px;line-height:1.45">${esc(TERMO_AN)}</p>
+  <table class="aut"><tr><td>Autorizo o registro fotográfico para fins de prontuário:</td><td>${sn('autFoto')}</td></tr><tr><td>Autorizo o uso das minhas imagens em divulgação da clínica:</td><td>${sn('autDivulg')}</td></tr></table>
+  <div class="as"><div class="sig2"><div><div class="sl">${esc(c.cidade?c.cidade+', ':'')}${p.anamnese?esc(br(r.dataAval)||''):''}</div>Local e data</div><div><div class="sl"></div>Assinatura do(a) paciente</div></div>
+  <div class="sig1"><div class="sl"></div>Assinatura e carimbo do(a) profissional responsável</div></div>
+  <div class="sb">10. AVALIAÇÃO FÍSICA — ANOTAÇÕES DO PROFISSIONAL</div>${r.avaliacao?`<div class="fv" style="white-space:pre-wrap">${esc(r.avaliacao)}</div>`:'<div class="ln2"></div>'.repeat(9)}`;
+  return h+(p.anamnese?'<p style="color:#777;font-size:10px;margin-top:3mm">Registrada no sistema em '+esc(dtBR(p.anamnese.em))+'.</p>':'');
 }
 function montar(id,p,proc){
   const now=new Date(),T=tpls(),fx=FIXOS.find(f=>f[0]===id),titulo=fx?fx[1]:(T[id]||{}).titulo||'Documento',c=S.cfg;
@@ -519,7 +623,7 @@ function montar(id,p,proc){
   const cab=`<div class="dh"><h2>${esc(titulo)}</h2><div class="dn"><span>Prontuário</span><b>${esc(p.numero)}</b></div></div>
   <table class="dp"><tr><td>Paciente</td><td colspan="3"><b>${esc(p.nome)}</b></td></tr><tr><td>CPF</td><td>${esc(fCPF(p.cpf))}</td><td>Nascimento</td><td>${esc(br(p.nasc))}${p.nasc?' ('+idade(p.nasc)+' anos)':''}</td></tr><tr><td>Telefone</td><td>${esc(fTel(p.tel))}</td><td>Impresso em</td><td>${dataBR(now)} às ${horaBR(now)}</td></tr></table>`;
   let corpo;
-  if(id==='anamnese')corpo=anamHTML(p);
+  if(id==='anamnese')return{titulo,html:folha(anamHTML(p))};
   else if(id==='evolucao')corpo='<table><tr><th style="width:14%">Data</th><th>Procedimento / produto / lote</th><th style="width:28%">Observações</th><th style="width:18%">Assinatura</th></tr>'+'<tr><td style="height:34px"></td><td></td><td></td><td></td></tr>'.repeat(16)+'</table>';
   else corpo=preencher((T[id]||{}).corpo||'',p,proc);
   const ass=id==='evolucao'?'':`<div class="fim"><div class="sig"><div>Assinatura do(a) paciente<br><small>${esc(p.nome)}</small></div><div>Profissional responsável<br><small>${esc(c.responsavel)}</small></div></div><p class="loc">${esc(c.cidade||'__________')}, ${dataBR(now)}</p></div>`;
