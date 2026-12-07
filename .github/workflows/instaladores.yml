@@ -1,0 +1,64 @@
+name: Gerar instaladores (Windows e Mac)
+
+# Rode pela aba Actions > "Gerar instaladores" > Run workflow.
+# Só é preciso de novo se o programa instalado mudar (raro). As telas se atualizam sozinhas.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['programa-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  gerar:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Endereço do sistema publicado
+        shell: bash
+        run: |
+          dono=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "{\"url\":\"https://${dono}.github.io/${{ github.event.repository.name }}/\"}" > app.json
+          cat app.json
+      - run: npm install
+      - name: Gerar instalador
+        run: npx electron-builder --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador-${{ matrix.os }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+          if-no-files-found: error
+
+  publicar:
+    needs: gerar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: instaladores
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('programa-{0}', github.run_number) }}
+          name: Programa Prontuários
+          body: |
+            Instaladores do Sistema de Prontuários.
+            - Windows: baixe "Prontuarios-Instalador-Windows.exe"
+            - Mac: baixe "Prontuarios-Instalador-Mac.dmg"
+          files: instaladores/*
+          make_latest: true
