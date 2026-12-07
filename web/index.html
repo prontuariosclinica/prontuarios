@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prontuários</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clínico e calmo, ferramenta de recepção usada o dia todo
+   IDEA: a gaveta de arquivo, com abas numeradas coloridas pelo último dígito
+   PICTURE: a própria busca, grande no topo; o nº do prontuário como aba de pasta colorida
+   COLOUR and TYPE: branco, tinta preta, planos de concreto, amarelo só no botão de novo cadastro; Hanken Grotesk
+   LAYOUT: uma coluna de trabalho, abas no topo, tudo empilha abaixo de 600px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#151515,#ecebe6);--mute:light-dark(#5e5e5a,#a3a29c);--plane:light-dark(#efefec,#252524);--line:light-dark(#d8d8d4,#3a3a37);--acc:#ffe600;--bad:light-dark(#b3261e,#ff8a80);--ok:light-dark(#2e7d32,#81c784);--warn:light-dark(#8a5a00,#ffcc66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--plane)}.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn.new{background:var(--acc);color:#151515;border-color:#d9c300}
+.btn:disabled{opacity:.38;cursor:not-allowed;background:var(--bg)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}.mute{color:var(--mute)}.bad{color:var(--bad)}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{border-bottom:1px solid var(--line);background:var(--plane)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding-block:12px}
+.brand{display:flex;flex-direction:column;margin-right:auto}.brand b{font-size:18px}.brand small{color:var(--mute);font-size:13px}
+nav{display:flex;flex-wrap:wrap;gap:6px}nav .btn{background:transparent;border-color:transparent}nav .btn[aria-current=true]{background:var(--bg);border-color:var(--line)}
+.pill{font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}.pill.ok{color:var(--ok)}.pill.bad{color:var(--bad)}.pill.warn{color:var(--warn)}
+</style>
+<header class="top"><div class="wrap">
+  <div class="brand"><b id="brandNome">Sua Clínica</b><small>Prontuários · busca, cadastro e impressão</small></div>
+  <nav aria-label="Seções">
+    <button class="btn" data-a="nav" data-v="busca" aria-current="true">Buscar</button>
+    <button class="btn" data-a="nav" data-v="arquivo">Arquivo</button>
+    <button class="btn" data-a="nav" data-v="fora" id="navFora">Fora do arquivo</button>
+    <button class="btn" data-a="nav" data-v="rel">Relatórios</button>
+    <button class="btn" data-a="nav" data-v="termos">Termos e fichas</button>
+    <button class="btn" data-a="nav" data-v="config">Configurações</button>
+  </nav>
+  <button class="btn" id="bInstalar" data-a="instalar" hidden>Instalar app (impressão direta)</button>
+  <span class="pill" id="status">Conectando…</span>
+</div></header>
+
+<main class="wrap">
+
+<style>
+.view{padding-block:28px 64px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;margin-bottom:12px}
+.seg button{min-height:40px;padding:0 18px;border:0;border-radius:7px;background:transparent;cursor:pointer;font-weight:600}
+.seg button[aria-checked=true]{background:var(--ink);color:var(--bg)}
+.sbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+#q{font-size:clamp(20px,3vw,28px);min-height:64px;padding:8px 18px;border:2px solid var(--ink);border-radius:12px;letter-spacing:.02em}
+#bNovo{min-height:64px;font-size:17px;padding:0 22px;border-radius:12px}
+.hint{min-height:24px;margin:10px 2px 18px;color:var(--mute)}
+.first{border:2px dashed var(--ink);border-radius:12px;padding:20px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+.first h3{font-size:22px;margin-bottom:4px}
+.list{display:grid;gap:10px}
+.hit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;text-align:left;width:100%;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer}
+.hit:hover{border-color:var(--ink)}.hit b{font-size:17px}.hit small{display:block;color:var(--mute)}
+.ftab{--c:#999;display:inline-flex;align-items:center;gap:8px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.03em;padding:6px 12px 6px 8px;border:1px solid var(--line);border-radius:8px 8px 2px 2px;background:var(--plane);white-space:nowrap}
+.ftab::before{content:"";width:14px;height:22px;border-radius:3px;background:var(--c);border:1px solid rgba(0,0,0,.2)}
+.ftab.big{font-size:clamp(26px,4vw,38px);padding:10px 18px 10px 12px}.ftab.big::before{width:22px;height:40px}
+.badge{font-size:13px;padding:3px 9px;border-radius:99px;background:var(--plane);white-space:nowrap}.badge.pend{background:var(--acc);color:#151515}
+.falta{display:block;margin-top:3px;font-size:14px;font-weight:600;color:var(--warn)}
+.alert.inc{background:light-dark(#fde2c8,#4a3010);color:var(--ink)}
+.alert.out{background:light-dark(#dbe7ff,#1d2b48);color:var(--ink)}.badge.out{background:light-dark(#dbe7ff,#1d2b48)}
+.retbox{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.retbox label{flex:1 1 240px}
+.lnk{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;text-decoration:underline;cursor:pointer;text-align:left}
+.late{color:var(--bad);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}.kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.kpi b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.kpi span{color:var(--mute);font-size:14px}
+@media(max-width:600px){.sbar{grid-template-columns:1fr}.hit{grid-template-columns:1fr}}
+</style>
+<section class="view" id="v-busca">
+  <h1 style="font-size:clamp(28px,4vw,40px);margin-bottom:16px">Buscar paciente</h1>
+  <div class="seg" role="radiogroup" aria-label="Buscar por">
+    <button role="radio" aria-checked="true" data-a="modo" data-m="cpf">CPF</button>
+    <button role="radio" aria-checked="false" data-a="modo" data-m="nome">Nome</button>
+    <button role="radio" aria-checked="false" data-a="modo" data-m="tel">Telefone</button>
+  </div>
+  <div class="sbar">
+    <input id="q" autocomplete="off" inputmode="numeric" placeholder="000.000.000-00" aria-label="Busca">
+    <button class="btn new" id="bNovo" data-a="novo" disabled title="Liberado quando o CPF digitado não tem prontuário">+ Novo cadastro</button>
+  </div>
+  <p class="hint" id="hint">Pegue o documento do paciente e digite o CPF.</p>
+  <div id="res" class="list"></div>
+</section>
+
+<style>
+.pcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 24px;align-items:start;padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--plane)}
+.pcard h2{font-size:clamp(24px,3.4vw,34px);margin:2px 0 8px}.pcard p{margin:2px 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.alert{margin:16px 0;padding:14px 16px;border-radius:12px;background:var(--acc);color:#151515;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.alert .btn{background:#fff;color:#151515;border-color:#151515}
+h3.sec{font-size:20px;margin:30px 0 12px}
+.docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.doc{display:grid;grid-template-columns:minmax(0,1fr) auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
+.doc:hover{border-color:var(--ink)}.doc>button{background:none;border:0;cursor:pointer;text-align:left;padding:14px 16px;min-height:84px;font:inherit;color:inherit}.doc>button:hover{background:var(--plane)}.doc b{display:block}.doc small{color:var(--mute)}.doc .dver{border-left:1px solid var(--line);padding:0 14px;color:var(--mute);font-weight:600;text-align:center}
+.hist{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}.hist li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+@media(max-width:600px){.pcard{grid-template-columns:1fr}}
+</style>
+<section class="view" id="v-pac" hidden></section>
+
+<style>
+form.f{display:grid;gap:18px;max-width:820px}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:16px 18px 18px;margin:0}
+legend{font-weight:700;padding:0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 14px}
+label span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+label.full{grid-column:1/-1}
+.sn{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--line)}.sn span{margin:0;font-weight:500}.snq{grid-template-columns:minmax(0,1fr) 96px minmax(0,.8fr)}
+@media(max-width:600px){.snq{grid-template-columns:minmax(0,1fr) 96px}.snq input{grid-column:1/-1}}
+.fbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.numprev{font-size:15px}
+.err{color:var(--bad);font-weight:600;min-height:22px;margin:0}
+.chk{display:flex;gap:10px;align-items:center;font-weight:600}.chk input{width:22px;min-height:22px}
+</style>
+<section class="view" id="v-cad" hidden>
+  <h1 id="cadTit" style="font-size:clamp(26px,3.6vw,36px);margin-bottom:6px">Novo cadastro</h1>
+  <p class="numprev" id="numPrev"></p>
+  <form class="f" id="fCad" novalidate>
+    <fieldset id="legBox"><legend>Ficha física antiga</legend>
+      <label class="chk"><input type="checkbox" name="legado" id="legado"> Este paciente já tem pasta física numerada (migração do arquivo)</label>
+      <div class="grid" id="legCampos" hidden style="margin-top:12px">
+        <label><span>Nº do prontuário existente</span><input name="numManual" inputmode="numeric" placeholder="ex.: 00127"></label>
+        <label><span>Primeira consulta</span><input type="date" name="primeira"></label>
+        <label><span>Última consulta</span><input type="date" name="ultima"></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Identificação</legend><div class="grid">
+      <label class="full"><span>Nome completo *</span><input name="nome" autocomplete="off"></label>
+      <label><span>Nome social / como prefere ser chamado(a)</span><input name="social"></label>
+      <label><span>CPF *</span><input name="cpf" inputmode="numeric" placeholder="000.000.000-00"></label>
+      <label><span>Data de nascimento *</span><input type="date" name="nasc"></label>
+      <label><span>Sexo</span><select name="sexo"><option value="">—</option><option>Feminino</option><option>Masculino</option><option>Outro</option></select></label>
+    </div></fieldset>
+    <fieldset><legend>Contato</legend><div class="grid">
+      <label><span>Telefone / WhatsApp *</span><input name="tel" inputmode="tel" placeholder="(11) 90000-0000"></label>
+      <label><span>E-mail</span><input name="email" type="email"></label>
+      <label><span>CEP</span><input name="cep" inputmode="numeric"></label>
+      <label class="full"><span>Endereço</span><input name="endereco" placeholder="Rua, número, complemento, bairro"></label>
+      <label><span>Cidade</span><input name="cidade"></label>
+    </div></fieldset>
+    <fieldset id="arqBox"><legend>Arquivo</legend><div class="grid">
+      <label><span>Situação</span><select name="situacao"><option>Ativo</option><option>Arquivo morto</option></select></label>
+      <label><span>Caixa do arquivo morto</span><input name="caixa" placeholder="ex.: AM-03"></label>
+      <label class="full"><span>Observações</span><textarea name="obs" rows="2"></textarea></label>
+    </div></fieldset>
+    <div id="sugAntiga"></div>
+    <p class="err" id="cadErr" role="alert"></p>
+    <div class="fbar"><button class="btn pri" type="submit" id="cadSalvar">Salvar e gerar prontuário</button><button class="btn" type="button" data-a="voltar">Cancelar</button></div>
+  </form>
+</section>
+
+<section class="view" id="v-anam" hidden>
+  <h1 style="font-size:clamp(26px,3.6vw,36px);margin-bottom:6px">Ficha de anamnese</h1>
+  <div id="anamCab" class="mute" style="margin-bottom:18px"></div>
+  <form class="f" id="fAnam" novalidate></form>
+</section>
+
+<style>
+.filt{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:16px 0}.filt label{width:auto;min-width:180px}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+.t th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink);white-space:nowrap}
+.t td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.t tbody tr{cursor:pointer}.t tbody tr:hover{background:var(--plane)}
+.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<section class="view" id="v-arquivo" hidden>
+  <h1 style="font-size:clamp(26px,3.6vw,36px)">Arquivo de prontuários</h1>
+  <div class="filt">
+    <label><span>Situação</span><select id="fSit"><option value="">Todos</option><option>Ativo</option><option>Arquivo morto</option></select></label>
+    <label><span>Mostrar</span><select id="fExtra"><option value="">Todos</option><option value="inc">Dados incompletos</option><option value="pend">Anamnese pendente</option><option value="venc">Anamnese vencida (mais de 6 meses)</option><option value="fora">Fora do arquivo</option><option value="ass">Anamnese aguardando assinatura</option><option value="velho">Ativos sem consulta há mais de 2 anos</option></select></label>
+    <button class="btn pri" data-a="xlsx" id="bXlsx">Exportar planilha completa (Excel)</button>
+  </div>
+  <fieldset id="impBox" style="margin:4px 0 24px"><legend>Importar prontuários que já existem</legend>
+    <p class="mute" style="margin-top:0;max-width:80ch">Envie uma planilha Excel (.xlsx) ou CSV com uma linha por paciente. Colunas reconhecidas: Nº prontuário, Nome completo, CPF, Data de nascimento, Telefone, E-mail, CEP, Endereço, Cidade, Primeira consulta, Última consulta, Situação, Caixa, Observações. Linha sem Nº recebe o próximo número da sequência, na ordem da planilha. Dados que faltarem ficam com alerta para quem localizar o paciente completar.</p>
+    <div class="fbar"><input type="file" id="impFile" accept=".xlsx,.xls,.csv" style="max-width:380px" aria-label="Planilha para importar"><button class="btn" data-a="modelo" id="bModelo">Baixar planilha-modelo</button></div>
+    <div id="impPrev" style="margin-top:12px"></div>
+  </fieldset>
+  <p class="mute" id="arqResumo"></p>
+  <div class="scroll"><table class="t stack"><thead><tr><th>Nº</th><th>Paciente</th><th>CPF</th><th>Telefone</th><th>Última consulta</th><th>Local</th></tr></thead><tbody id="arqBody"></tbody></table></div>
+  <p><button class="btn" data-a="mais" id="bMais" hidden>Mostrar mais</button></p>
+</section>
+
+<style>
+.tgrid{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:24px;align-items:start}
+.tlist{display:grid;gap:6px}.tlist button{text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+.tlist button[aria-current=true]{border-color:var(--ink);background:var(--plane);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.chips code{font-size:13px;padding:3px 8px;border-radius:6px;background:var(--plane)}
+#tCorpo{min-height:340px;font-size:15px;line-height:1.55}
+@media(max-width:760px){.tgrid{grid-template-columns:1fr}}
+</style>
+<section class="view" id="v-fora" hidden>
+  <h1 style="font-size:clamp(26px,3.6vw,36px);margin-bottom:6px">Fora do arquivo</h1>
+  <p id="foraLead" style="max-width:75ch"></p>
+  <div class="scroll"><table class="t stack"><thead><tr><th>Nº</th><th>Paciente</th><th>Retirado em</th><th>Profissional</th><th>Motivo de estar fora (obrigatório se não voltar hoje)</th><th></th></tr></thead><tbody id="foraBody"></tbody></table></div>
+  <h3 class="sec">Fechamento do dia</h3>
+  <p id="fechInfo" class="mute"></p><p class="err" id="fechErr"></p>
+  <button class="btn pri" data-a="fecharDia">Finalizar o dia</button>
+</section>
+
+<section class="view" id="v-rel" hidden>
+  <h1 style="font-size:clamp(26px,3.6vw,36px);margin-bottom:6px">Relatórios</h1>
+  <p class="mute">Inclusões, retiradas e devoluções de prontuário, termos impressos, anamneses e fechamentos do dia no período.</p>
+  <div class="filt"><label><span>De</span><input type="date" id="rDe"></label><label><span>Até</span><input type="date" id="rAte"></label><button class="btn" data-a="rPer" data-p="hoje">Hoje</button><button class="btn" data-a="rPer" data-p="7">Últimos 7 dias</button><button class="btn" data-a="rPer" data-p="mes">Este mês</button></div>
+  <div class="kpis" id="rKpis"></div>
+  <div class="fbar"><button class="btn pri" data-a="rXlsx" id="bRX">Baixar relatório (Excel)</button><button class="btn" data-a="rImprimir">Imprimir relatório</button><button class="btn" data-a="rPrint" id="bRP">Baixar arquivo para imprimir</button></div>
+  <div id="rCorpo"></div>
+</section>
+
+<section class="view" id="v-termos" hidden>
+  <h1 style="font-size:clamp(26px,3.6vw,36px);margin-bottom:6px">Termos e fichas</h1>
+  <p class="mute" style="max-width:70ch">Textos-modelo para revisar com o responsável técnico antes de usar. Os campos entre chaves são trocados pelos dados do paciente, com data e hora, a cada impressão.</p>
+  <div class="tgrid" style="margin-top:18px"><div><div class="tlist" id="tList"></div><button class="btn" style="margin-top:10px;width:100%" data-a="tNovo" id="bTNovo">+ Novo termo</button></div><div id="tEd"></div></div>
+</section>
+
+<section class="view" id="v-config" hidden>
+  <h1 style="font-size:clamp(26px,3.6vw,36px);margin-bottom:6px">Configurações</h1>
+  <p class="mute">Estes dados saem no cabeçalho de todas as impressões.</p>
+  <form class="f" id="fCfg" novalidate style="margin-top:16px">
+    <fieldset><legend>Clínica</legend><div class="grid">
+      <label class="full"><span>Nome da clínica</span><input name="nome"></label>
+      <label class="full"><span>Endereço</span><input name="endereco"></label>
+      <label><span>Telefone</span><input name="telefone"></label>
+      <label><span>CNPJ</span><input name="cnpj"></label>
+      <label><span>Cidade (para a linha de data)</span><input name="cidade"></label>
+      <label class="full"><span>Profissional responsável (nome e registro)</span><input name="responsavel" placeholder="ex.: Dra. Nome Sobrenome — CRM 000000"></label>
+    </div></fieldset>
+    <fieldset><legend>Numeração e gavetas</legend><div class="grid">
+      <label><span>Primeiro número (se o arquivo estiver vazio)</span><input name="inicio" inputmode="numeric"></label>
+      <label><span>Pastas por gaveta</span><input name="porGaveta" inputmode="numeric"></label>
+    </div></fieldset>
+    <fieldset><legend>Profissionais</legend>
+      <label><span>Um por linha — aparecem na lista ao registrar a retirada do prontuário</span><textarea name="profissionais" rows="4" placeholder="Dra. Nome Sobrenome&#10;Dr. Nome Sobrenome"></textarea></label>
+    </fieldset>
+    <fieldset><legend>Logo e marca d'água</legend>
+      <div class="fbar" style="align-items:center"><img id="logoPrev" alt="Logo atual" style="height:72px;width:auto;border:1px solid var(--line);border-radius:8px;padding:6px;background:#fff"><label style="width:auto"><span>Trocar logo (PNG ou JPG)</span><input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp"></label><button class="btn" type="button" data-a="logoPadrao">Voltar à logo padrão</button></div>
+      <label class="chk" style="margin-top:10px"><input type="checkbox" name="marca"> Imprimir a logo como marca d'água no centro das páginas</label>
+    </fieldset>
+    <fieldset><legend>Impressão (neste computador)</legend>
+      <label style="max-width:420px;margin-bottom:10px"><span>Impressora</span><select id="impSel"><option value="">Impressora padrão do computador</option></select></label>
+      <label class="chk"><input type="checkbox" id="impDireta"> Imprimir direto, sem abrir a janela de impressão</label>
+      <p class="mute" style="margin:10px 0">A impressão direta funciona no programa instalado. A escolha vale só para este computador.</p>
+      <div class="fbar"><button class="btn" type="button" data-a="testeImp">Imprimir página de teste</button><span class="mute" id="impInfo"></span></div>
+    </fieldset>
+    <p class="err" id="cfgErr"></p>
+    <div class="fbar"><button class="btn pri" type="submit">Salvar configurações</button></div>
+  </form>
+</section>
+</main>
+<datalist id="profs"></datalist>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:16px;z-index:20}
+.ov[hidden]{display:none}
+.mbox{width:min(900px,100%);background:var(--bg);border-radius:14px;overflow:hidden}
+.mbar{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--plane)}
+.mbar h3{margin-right:auto;font-size:18px;align-self:center}
+.pwrap{padding:16px;background:light-dark(#e9e9e6,#111);overflow-x:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;z-index:30;max-width:min(560px,92vw)}
+.toast.bad{background:var(--bad);color:#fff}
+.paper{position:relative;overflow:hidden;background:#fff;color:#111;font:12.5px/1.5 "Hanken Grotesk",Arial,sans-serif;padding:8mm 15mm 10mm 17mm;max-width:210mm;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.paper .pg-hdr{text-align:center;margin-bottom:6mm}.paper .pg-hdr img{height:11mm;width:auto}
+.paper .pg-wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}.paper .pg-wm img{width:130mm;opacity:.07}
+.paper .pg-ftr{margin-top:10mm;padding-top:2mm;border-top:1px solid #c9b48f;text-align:center;font-size:9.5px;color:#7a6a4f}
+.paper .pg{width:100%;border-collapse:collapse;margin:0}.paper .pg>thead>tr>td,.paper .pg>tfoot>tr>td,.paper .pg>tbody>tr>td{border:0;padding:0}.paper .pg-hs,.paper .pg-fs{display:none}.paper .pg-in{position:relative}
+.paper .dh{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1.5px solid #111;padding-bottom:6px;margin-bottom:10px}.paper .dh h2{margin:0;font-size:15px}
+.paper .dh h1{font-size:18px;margin:0}.paper .dh small{color:#555}.paper .dn{text-align:right}.paper .dn span{display:block;font-size:11px;color:#555}.paper .dn b{font-size:24px;letter-spacing:.04em}
+.paper h2{font-size:16px;margin:14px 0 8px}.paper h3{font-size:13px;margin:14px 0 4px;padding-bottom:2px;border-bottom:1px solid #ccc}
+.paper table{width:100%;border-collapse:collapse;margin:6px 0 10px}.paper td,.paper th{border:1px solid #bbb;padding:5px 7px;vertical-align:top;text-align:left}
+.paper .dp td:nth-child(odd){background:#f3f3f1;width:15%;color:#444;font-size:12px}
+.paper p{margin:0 0 8px;text-align:justify;orphans:3;widows:3}.paper p.h{margin-top:12px;break-after:avoid;page-break-after:avoid}.paper h2,.paper h3{break-after:avoid;page-break-after:avoid}.paper tr,.paper .dp,.paper .fim,.paper .lab{break-inside:avoid;page-break-inside:avoid}.paper ul{margin:0 0 6px;padding-left:20px}.paper li{margin:0 0 3px}.paper .ln{border-bottom:1px solid #999;height:20px}
+.paper .sig{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:40px;text-align:center}.paper .sig div{border-top:1px solid #111;padding-top:4px;font-size:12px}
+.paper .loc{margin-top:16px;text-align:right}
+.paper .lab{width:92mm;border:1px solid #111;border-radius:3mm;padding:5mm;display:grid;grid-template-columns:14mm 1fr;gap:4mm;align-items:center}
+.paper .lab i{display:block;height:26mm;border-radius:2mm;border:1px solid #0003}.paper .lab b{font-size:30px;letter-spacing:.05em;display:block;line-height:1}
+#printArea{display:none}
+@media print{@page{size:A4;margin:0 15mm 0 17mm}html,body{background:#fff!important}body>*:not(#printArea){display:none!important}#printArea{display:block!important}.paper{box-shadow:none;padding:0;max-width:none;overflow:visible;background:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.paper .pg-hdr{position:fixed;top:0;left:0;right:0;height:31mm;margin:0;display:flex;align-items:center;justify-content:center}.paper .pg-hdr img{height:11mm}
+.paper .pg-wm{position:fixed;inset:0}
+.paper .pg-ftr{position:fixed;bottom:0;left:0;right:0;height:15mm;margin:0;padding-top:3mm;background:none}
+.paper .pg-hs{display:block;height:33mm}.paper .pg-fs{display:block;height:18mm}}
+</style>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="mTit">
+  <div class="mbox">
+    <div class="mbar">
+      <h3 id="mTit">Documento</h3>
+      <label id="mProcBox" hidden style="width:240px"><span>Procedimento</span><input id="mProc" placeholder="ex.: Bioestimulador de colágeno"></label>
+      <button class="btn pri" data-a="imprimir" id="bImprimir">Imprimir</button>
+      <button class="btn" data-a="baixar" id="bBaixar">Baixar arquivo</button>
+      <button class="btn" data-a="fechar">Fechar</button>
+    </div>
+    <p class="mute" style="margin:0;padding:8px 16px;font-size:14px"><b>Imprimir</b> abre a janela da impressora com o documento pronto. <b>Baixar arquivo</b> salva uma cópia para imprimir depois. Data e hora são as do momento em que você clica.</p>
+    <div class="pwrap"><div class="paper" id="paper"></div></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+<div id="printArea"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="adapter.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0'), pad=n=>String(n).padStart(5,'0');
+const dig=s=>String(s||'').replace(/\D/g,'');
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const br=iso=>{if(!iso)return '';const [y,m,d]=String(iso).slice(0,10).split('-');return d?d+'/'+m+'/'+y:String(iso)};
+const dataBR=d=>p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear(), horaBR=d=>p2(d.getHours())+':'+p2(d.getMinutes());
+const dtBR=iso=>{if(!iso)return '';const d=new Date(iso);return isNaN(d)?'':dataBR(d)+' às '+horaBR(d)};
+const idade=iso=>{if(!iso)return '';const [y,m,d]=iso.split('-').map(Number);const t=new Date();let a=t.getFullYear()-y;if(t.getMonth()+1<m||(t.getMonth()+1===m&&t.getDate()<d))a--;return a>=0&&a<130?a:''};
+const fCPF=c=>{c=dig(c);return c.length===11?c.slice(0,3)+'.'+c.slice(3,6)+'.'+c.slice(6,9)+'-'+c.slice(9):c};
+const fTel=t=>{t=dig(t);return t.length===11?'('+t.slice(0,2)+') '+t.slice(2,7)+'-'+t.slice(7):t.length===10?'('+t.slice(0,2)+') '+t.slice(2,6)+'-'+t.slice(6):t};
+function cpfOk(c){c=dig(c);if(c.length!==11||/^(\d)\1{10}$/.test(c))return false;for(const n of [9,10]){let s=0;for(let i=0;i<n;i++)s+=+c[i]*(n+1-i);let r=s*10%11;if(r===10)r=0;if(r!==+c[n])return false}return true}
+const CORES=['#f4f4f2','#d7263d','#f08a24','#f5c400','#8bc34a','#2e7d32','#4fc3f7','#1f4e9c','#7b3fa0','#6d4c41'];
+const cor=n=>CORES[+String(n).slice(-1)]||'#999';
+const CFG0={nome:'Sua Clínica',endereco:'',telefone:'',cnpj:'',cidade:'',responsavel:'',inicio:1,porGaveta:300,profissionais:'',logo:'',marca:'1'};
+const S={pac:new Map(),cfg:{...CFG0},termos:{},db:null,dl:null,demo:false,pronto:false,canEdit:true,podeGravar:true,view:'busca',atual:null,editando:null,modo:'cpf',lim:200,doc:null,fech:{},obsDraft:{},holder:'t'+Math.random().toString(36).slice(2)};
+
+const QH=[['tratamento','Já fez algum tipo de tratamento estético?',1],['medicamento','Faz uso de algum medicamento?',1],['alergia','Tem alguma alergia (medicamentos, anestesia, etc) ?',1],['fumante','É ou já foi fumante?',0],['acidos','Usa ou já usou ácidos na pele?',1],['sol','Possui muita exposição ao sol?',0],['gestante','É gestante?',0],['cuidadoFacial','Faz algum tipo de cuidado diário estético facial?',1],['tratMedico','Está sob algum tipo de tratamento médico?',1],['cirurgia','Já fez alguma cirurgia ou procedimento de harmonização facial?',1],['exercicio','Pratica algum exercício físico?',0],['alimentacao','Tem uma alimentação balanceada?',0],['dermato','Alguma patologia dermatológica?',1],['anticoncepcional','Método anticoncepcional?',1],['ciclo','Ciclo menstrual regular?',0],['reposicao','Reposição Hormonal?',0],['protese','Tem alguma prótese?',0],['acne','Hereditariedade de acne?',0],['hematomas','Tem hematomas com facilidade?',0],['varizes','Tem varizes e/ou varicose?',0],['vascular','Tem alguma alteração vascular? (petéquias, cianose, eritema, etc)',1],['manchas','Possui manchas na pele? (hipocromia, cloasma, melasma, acromia, etc)',1],['formacao','Tem alguma formação sólida na pele? (nódulos, pápula, verruga, sequela, cicatriz)',1],['infecto','Tem alguma doença infectocontagiosa?',1],['orgaos','Tem alguma doença nos órgãos essenciais? (rim, fígado, etc)',1],['desmaio','Já sofreu algum desmaio ou convulsão?',1],['trauma','Já sofreu algum trauma na face?',1],['cardio','Tem alguma doença cardiovascular?',1],['respiratorio','Tem ou já teve algum distúrbio respiratório?',1],['alcool','Faz uso de bebida alcoólica com frequência?',1],['peso','Perdeu ou ganhou peso ultimamente?',1],['diabetes','Tem diabetes?',1],['roacutan','Faz uso de roacutan?',1],['queloide','Possui predisposição para queloides?',0],['lactante','É lactante?',0]];
+const ANAM=[
+['Dados complementares',[['profissao','Profissão','text'],['estadoCivil','Estado civil','text'],['emergencia','Contato de emergência (nome e telefone)','text'],['objetivo','Objetivo da consulta','area']]],
+['Histórico',QH.map(([k,l,q],i)=>[k,(i+1)+'. '+l,q?'snq':'sn'])],
+['Avaliação física e observações',[['avaliacao','Avaliação física e observações','area']]]];
+
+const FIXOS=[['anamnese','Ficha de anamnese','Preenchida pelo sistema ou em branco para o paciente'],['evolucao','Ficha de evolução','Registro dos atendimentos, produto e lote'],['etiqueta','Etiqueta da pasta','Número grande com a cor do último dígito']];
+let TPL0={};
+const CAMPOS=['nome','cpf','nascimento','idade','prontuario','telefone','endereco','data','hora','procedimento','clinica','responsavel'];
+const tpls=()=>{const o={};for(const k in TPL0)o[k]={...TPL0[k],padrao:true};for(const k in S.termos){const t=S.termos[k];if(t&&t.titulo)o[k]={...o[k],titulo:String(t.titulo),corpo:String(t.corpo||''),alterado:!!o[k]}}return o};
+
+const lista=()=>[...S.pac.values()].sort((a,b)=>a.numero.localeCompare(b.numero));
+const proximo=()=>{let m=0;for(const k of S.pac.keys())m=Math.max(m,+k||0);return m?m+1:Math.max(1,+S.cfg.inicio||1)};
+const local=p=>p.situacao==='Arquivo morto'?'Arquivo morto'+(p.caixa?' · '+p.caixa:''):'Gaveta '+Math.ceil((+p.numero)/(+S.cfg.porGaveta||300));
+const velho=p=>{if(!p.ultima)return true;const d=new Date();d.setFullYear(d.getFullYear()-2);return p.ultima<d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const ftab=(n,big)=>`<span class="ftab${big?' big':''}" style="--c:${cor(n)}">${esc(n)}</span>`;
+const faltando=p=>[[String(p.nome||'').trim().split(/\s+/).length<2,'nome completo'],[!cpfOk(p.cpf),'CPF'],[!p.nasc,'data de nascimento'],[dig(p.tel).length<10,'telefone']].filter(x=>x[0]).map(x=>x[1]);
+const anamPend=p=>!p.anamnese&&!p.anamPapel;
+const diaLocal=iso=>{const d=new Date(iso);return isNaN(d)?'':d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const anamVenc=p=>{if(!p.anamnese)return !!p.anamPapel;const x=new Date();x.setMonth(x.getMonth()-6);return new Date(p.anamnese.em)<x};
+const anamAssPend=p=>p.anamnese?!(p.anamAss&&p.anamAss.versao===p.anamnese.em):!!(p.anamImpressa&&!p.anamAss);
+const MOV={R:'Retirada',D:'Devolução',O:'Motivo de estar fora'};
+const semCPF=()=>lista().filter(p=>!cpfOk(p.cpf));
+
+function toast(t,bad){const e=$('#toast');e.textContent=t;e.className='toast'+(bad?' bad':'');e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,4200)}
+function status(t,k){const e=$('#status');e.textContent=t;e.className='pill '+(k||'')}
+const erroMsg=e=>e&&e.code==='invalid_argument'?'Sem permissão para salvar, ou dado inválido.':e&&e.code==='quota_exceeded'?'Limite de armazenamento atingido.':e&&e.code?'O arquivo não respondeu. Tente de novo.':(e&&e.message)||'Erro ao salvar.';
+
+function show(v){S.view=v;for(const s of $$('.view'))s.hidden=s.id!=='v-'+v;const nv={pac:'busca',cad:'busca',anam:'busca'}[v]||v;for(const b of $$('nav .btn'))b.setAttribute('aria-current',b.dataset.v===nv);window.scrollTo(0,0)}
+
+/* ---------- busca ---------- */
+const PH={cpf:'000.000.000-00',nome:'Nome ou sobrenome',tel:'(11) 90000-0000'};
+function setModo(m){S.modo=m;for(const b of $$('.seg button'))b.setAttribute('aria-checked',b.dataset.m===m);const q=$('#q');q.value='';q.placeholder=PH[m];q.inputMode=m==='nome'?'text':'numeric';q.focus();buscar()}
+function hitHTML(p){const f=faltando(p),bd=p.fora?['out','Fora do arquivo · '+(p.fora.prof||'')]:anamPend(p)?['pend','Anamnese pendente']:anamAssPend(p)?['pend','Assinatura pendente']:anamVenc(p)?['pend','Anamnese vencida']:['',local(p)];return `<button class="hit" data-a="abrir" data-n="${esc(p.numero)}">${ftab(p.numero)}<span><b>${esc(p.nome)}</b><small>CPF ${esc(p.cpf?fCPF(p.cpf):'—')} · ${esc(br(p.nasc)||'nasc. —')}${p.nasc?' ('+idade(p.nasc)+' anos)':''} · ${esc(fTel(p.tel)||'tel. —')}</small>${f.length?`<span class="falta">Dados incompletos — falta ${esc(f.join(', '))}</span>`:''}</span><span class="badge ${bd[0]}">${esc(bd[1])}</span></button>`}
+function buscar(){
+  const q=$('#q').value,res=$('#res'),bn=$('#bNovo'),h=$('#hint');bn.disabled=true;res.innerHTML='';let hits=[];
+  if(S.modo==='cpf'){
+    const c=dig(q);
+    if(!c){h.textContent='Pegue o documento do paciente e digite o CPF.';return}
+    if(c.length<11){h.textContent='Faltam '+(11-c.length)+' dígitos.';return}
+    if(!cpfOk(c)){h.innerHTML='<b class="bad">CPF inválido.</b> Confira os números no documento.';return}
+    if(!S.pronto){h.textContent='Carregando o arquivo… aguarde para confirmar.';return}
+    hits=lista().filter(p=>p.cpf===c);
+    if(!hits.length){h.textContent='';bn.disabled=!S.podeGravar;const sc=semCPF().length;res.innerHTML=`<div class="first"><div><h3>Primeira vez</h3><p style="margin:0">Nenhum prontuário com o CPF <b>${esc(fCPF(c))}</b>. Será gerado o prontuário <b>Nº ${pad(proximo())}</b>.</p>${sc?`<p class="falta" style="margin-top:8px">Atenção: ${sc} ficha(s) antiga(s) estão sem CPF. Ao digitar o nome no cadastro, o sistema avisa se encontrar uma delas.</p>`:''}</div><button class="btn new" data-a="novo">+ Novo cadastro</button></div>`;return}
+    h.textContent='Prontuário encontrado. Pressione Enter para abrir.';
+  }else if(S.modo==='nome'){
+    const tk=norm(q).split(/\s+/).filter(Boolean);
+    if(!tk.length||norm(q).length<2){h.textContent='Digite pelo menos 2 letras do nome.';return}
+    hits=lista().filter(p=>{const n=norm(p.nome+' '+(p.social||''));return tk.every(t=>n.includes(t))});
+  }else{
+    const t=dig(q);if(t.length<4){h.textContent='Digite pelo menos 4 números do telefone.';return}
+    hits=lista().filter(p=>dig(p.tel).includes(t));
+  }
+  if(S.modo!=='cpf')h.textContent=hits.length?hits.length+' paciente(s) encontrado(s)'+(hits.length>50?' — mostrando 50':'')+'.':'Nenhum paciente encontrado. Para cadastrar, busque pelo CPF.';
+  res.innerHTML=hits.slice(0,50).map(hitHTML).join('');
+}
+function mascara(){const q=$('#q');if(S.modo==='cpf'){const c=dig(q.value).slice(0,11);q.value=c.length>9?c.slice(0,3)+'.'+c.slice(3,6)+'.'+c.slice(6,9)+'-'+c.slice(9):c.length>6?c.slice(0,3)+'.'+c.slice(3,6)+'.'+c.slice(6):c.length>3?c.slice(0,3)+'.'+c.slice(3):c}buscar()}
+
+/* ---------- paciente ---------- */
+function abrir(n){
+  const p=S.pac.get(n);if(!p){toast('Prontuário não encontrado.',true);show('busca');return}
+  S.atual=n;const T=tpls();const hist=[...(p.historico||[]).map(d=>[d,'Atendimento']),...(p.impressoes||[]).map(i=>[i.em,'Impressão: '+i.doc]),...(p.movs||[]).map(m=>[m.em,(MOV[m.t]||m.t)+(m.prof?' — '+m.prof:'')+(m.obs&&m.t!=='R'?' — '+m.obs:'')]),...[p.anamnese,...(p.anamHist||[])].filter(Boolean).map(a=>[a.em,'Anamnese preenchida/atualizada']),...(p.anamAssHist||[]).map(a=>[a.em,'Anamnese assinada (confirmado)'])].sort((a,b)=>String(b[0]).localeCompare(String(a[0]))).slice(0,20);
+  const mov=p.fora?`<div class="alert out" style="margin-bottom:0"><span><b>Fora do arquivo</b> desde ${esc(dtBR(p.fora.em))} · com ${esc(p.fora.prof||'—')}${p.fora.obs?' · Motivo: '+esc(p.fora.obs):''}</span><button class="btn" data-a="devolver" data-n="${esc(p.numero)}">Devolver ao arquivo</button></div>`:`<div class="retbox"><label><span>Profissional que vai atender</span><input id="retProf" list="profs" autocomplete="off" placeholder="Nome do profissional"></label><button class="btn pri" data-a="retirar">Registrar retirada do prontuário</button><span class="mute">No arquivo · ${esc(local(p))}</span></div>`;
+  $('#v-pac').innerHTML=`<p style="margin:0 0 12px"><button class="btn" data-a="nav" data-v="busca">← Nova busca</button></p>
+  <div class="pcard">${ftab(p.numero,true)}<div>
+    <h2>${esc(p.nome)}</h2>${p.social?`<p class="mute">Prefere ser chamado(a) de ${esc(p.social)}</p>`:''}
+    <p>CPF <b>${esc(p.cpf?fCPF(p.cpf):'—')}</b> · Nasc. ${esc(br(p.nasc)||'—')}${p.nasc?' ('+idade(p.nasc)+' anos)':''} · ${esc(fTel(p.tel)||'tel. —')}</p>
+    <p class="mute">${esc(p.situacao||'Ativo')} · ${esc(local(p))} · 1ª consulta ${esc(br(p.primeira)||'—')} · última ${esc(br(p.ultima)||'—')}</p>
+    ${p.obs?`<p class="mute">Obs.: ${esc(p.obs)}</p>`:''}
+    ${p.anamAss&&!anamAssPend(p)?`<p class="mute">Anamnese assinada pelo paciente · confirmado em ${esc(dtBR(p.anamAss.em))}</p>`:''}
+    <div class="acts"><button class="btn pri" data-a="visita">Registrar atendimento hoje</button><button class="btn" data-a="anam">${p.anamnese?'Ver / editar anamnese':'Preencher anamnese'}</button><button class="btn" data-a="editar">Editar dados</button></div>
+    ${mov}
+  </div></div>
+  ${faltando(p).length?`<div class="alert inc"><span><b>Dados incompletos:</b> falta ${esc(faltando(p).join(', '))}. Confirme com o paciente e complete agora.</span><button class="btn" data-a="editar">Completar dados</button></div>`:''}
+  ${anamVenc(p)?`<div class="alert"><span><b>Anamnese desatualizada.</b> ${p.anamnese?'Última atualização em '+esc(dtBR(p.anamnese.em))+', há mais de 6 meses.':'Só existe em papel (ficha antiga), sem data no sistema.'} Revise com o paciente e salve de novo.</span><button class="btn" data-a="anam">Atualizar anamnese</button></div>`:''}
+  ${!anamPend(p)?'':`<div class="alert"><span><b>Anamnese pendente.</b> Primeiro atendimento: preencha no sistema ou imprima para o paciente preencher.</span><span class="acts" style="margin:0"><button class="btn" data-a="anam">Preencher agora</button><button class="btn" data-a="pdoc" data-d="anamnese">Imprimir em branco</button></span></div>`}
+  ${anamAssPend(p)?`<div class="alert"><span><b>Anamnese aguardando assinatura.</b> ${p.anamImpressa?'Impressa em '+esc(dtBR(p.anamImpressa))+'.':'Ainda não foi impressa.'} Depois que o paciente assinar a folha, confirme aqui.</span><span class="acts" style="margin:0"><button class="btn" data-a="pdoc" data-d="anamnese">Imprimir anamnese</button><button class="btn" data-a="anamAssinar">Confirmar: anamnese assinada</button></span></div>`:''}
+  <h3 class="sec">Documentos para impressão</h3>
+  <p class="mute" style="margin:-4px 0 12px">Clique no documento para imprimir na hora. “Ver” mostra antes e permite baixar.</p>
+  <div class="docs">${[...FIXOS.map(([k,t])=>[k,t,false]),...Object.entries(T).map(([k,t])=>[k,t.titulo,/\{\{procedimento\}\}/.test(t.corpo)])].map(([k,t,pr])=>`<div class="doc"><button data-a="${pr?'doc':'pdoc'}" data-d="${esc(k)}"><b>${esc(t)}</b><small>${pr?'Informe o procedimento e imprima':'Imprimir'}</small></button><button class="dver" data-a="doc" data-d="${esc(k)}" title="Visualizar ${esc(t)}">Ver</button></div>`).join('')}</div>
+  <h3 class="sec">Histórico</h3>
+  ${hist.length?`<ul class="hist">${hist.map(([d,t])=>`<li><span>${esc(t)}</span><span class="mute nw">${esc(String(d).length>10?dtBR(d):br(d))}</span></li>`).join('')}</ul>`:'<p class="mute">Sem registros ainda.</p>'}`;
+  show('pac');
+}
+
+/* ---------- cadastro ---------- */
+function formCad(p,cpf){
+  const f=$('#fCad');f.reset();S.editando=p?p.numero:null;$('#cadErr').textContent='';
+  $('#cadTit').textContent=p?'Editar dados — Nº '+p.numero:'Novo cadastro';
+  $('#legBox').hidden=!!p;$('#legCampos').hidden=true;$('#arqBox').querySelector('select').closest('label').hidden=!p;$('[name=caixa]').closest('label').hidden=!p;
+  $('#cadSalvar').textContent=p?'Salvar alterações':'Salvar e gerar prontuário';
+  if(p)for(const k of ['nome','social','nasc','sexo','email','cep','endereco','cidade','situacao','caixa','obs'])f.elements[k].value=p[k]||'';
+  f.elements.cpf.value=fCPF(p?p.cpf:cpf||'');f.elements.tel.value=p?fTel(p.tel):'';
+  $('#sugAntiga').innerHTML='';$('#sugAntiga').dataset.h='';numPrev();show('cad');f.elements.nome.focus();
+}
+function sugerirAntiga(){
+  if(S.editando)return;const tk=norm($('#fCad').elements.nome.value).split(/\s+/).filter(t=>t.length>1),box=$('#sugAntiga');
+  if(tk.length<2){box.innerHTML='';return}
+  const m=semCPF().filter(p=>{const n=norm(p.nome).split(/\s+/);return n[0]===tk[0]&&n.includes(tk[tk.length-1])}).slice(0,5);
+  const html=m.map(p=>`<div class="alert inc"><span>Possível ficha antiga sem CPF: ${ftab(p.numero)} <b>${esc(p.nome)}</b> · nasc. ${esc(br(p.nasc)||'—')} · ${esc(fTel(p.tel)||'tel. —')}</span><button class="btn" type="button" data-a="usarAntiga" data-n="${esc(p.numero)}">É este paciente — completar ficha</button></div>`).join('');
+  if(box.dataset.h!==html){box.dataset.h=html;box.innerHTML=html}
+}
+function usarAntiga(n){
+  const f=$('#fCad'),keep={};for(const k of ['nome','social','cpf','nasc','sexo','tel','email','cep','endereco','cidade'])keep[k]=f.elements[k].value;
+  formCad(S.pac.get(n));for(const k in keep)if(keep[k]&&!f.elements[k].value)f.elements[k].value=keep[k];
+  if(keep.cpf)f.elements.cpf.value=keep.cpf;toast('Confira e salve para completar a ficha '+n+'.');
+}
+function numPrev(){const e=$('#numPrev');if(S.editando){e.textContent='';return}e.innerHTML=$('#legado').checked?'Usando o número já escrito na pasta física.':'Será gerado o prontuário '+ftab(pad(proximo()))+' — etiquete a pasta com este número.'}
+async function criar(d,manual){
+  let n=manual||proximo();
+  if(S.demo){if(S.pac.has(pad(n)))throw new Error('O número '+pad(n)+' já está em uso.');S.pac.set(pad(n),{...d,numero:pad(n)});return pad(n)}
+  for(let i=0;i<25;i++){
+    const id=pad(n),ref=S.db.doc('pacientes/'+id);
+    const r=await ref.acquire({holder:S.holder,ttlMs:5000});
+    if(r.acquired){const s=await ref.get();const x=s.exists?s.data():null;if(!x||!x.nome){try{await ref.set({...d,numero:id});return id}catch(e){if(!e.duplicado||manual||/CPF/.test(e.message))throw e}}}
+    if(manual)throw new Error('O número '+id+' já está em uso.');n++;
+  }
+  throw new Error('Não foi possível reservar um número. Tente de novo.');
+}
+async function upd(n,patch){if(S.demo){S.pac.set(n,{...S.pac.get(n),...patch});refresh();return}await S.db.doc('pacientes/'+n).update(patch)}
+async function salvarCad(e){
+  e.preventDefault();const f=e.target,v=k=>(f.elements[k].value||'').trim(),err=$('#cadErr');err.textContent='';
+  const cpf=dig(v('cpf')),leg=!S.editando&&f.elements.legado.checked,ed=!!S.editando;
+  if(v('nome').split(/\s+/).length<2)return err.textContent='Informe o nome completo.';
+  if((cpf||!ed)&&!cpfOk(cpf))return err.textContent='CPF inválido.';
+  if(!ed&&!v('nasc'))return err.textContent='Informe a data de nascimento.';
+  if((dig(v('tel'))||!ed)&&dig(v('tel')).length<10)return err.textContent='Informe o telefone com DDD.';
+  const man=leg?+dig(v('numManual')):0;if(leg&&!man)return err.textContent='Informe o número que está na pasta física.';
+  const dup=cpf&&lista().find(p=>p.cpf===cpf&&p.numero!==S.editando);if(dup)return err.textContent='Este CPF já está no prontuário '+dup.numero+' ('+dup.nome+').';
+  const d={nome:v('nome'),social:v('social'),cpf,nasc:v('nasc'),sexo:v('sexo'),tel:dig(v('tel')),email:v('email'),cep:v('cep'),endereco:v('endereco'),cidade:v('cidade'),obs:v('obs')};
+  const btn=$('#cadSalvar');btn.disabled=true;
+  try{
+    if(cpf&&S.db&&!S.demo){const q=await S.db.collection('pacientes').where('cpf','==',cpf).limit(2).get();const o=q.docs.find(x=>x.id!==S.editando&&x.data()?.nome);if(o)throw new Error('Este CPF já está no prontuário '+o.id+'.')}
+    if(S.editando){d.situacao=v('situacao')||'Ativo';d.caixa=v('caixa');await upd(S.editando,d);toast('Dados atualizados.');abrir(S.editando)}
+    else{
+      const h=hoje();Object.assign(d,{situacao:'Ativo',caixa:'',primeira:leg?v('primeira')||'':h,ultima:leg?v('ultima')||'':h,historico:leg?[]:[h],anamnese:null,anamPapel:leg,impressoes:[],criadoEm:new Date().toISOString()});
+      const n=await criar(d,man);toast('Prontuário '+n+' criado.');
+      if(S.demo)refresh();
+      S.pac.has(n)||S.pac.set(n,{...d,numero:n});
+      leg?abrir(n):formAnam(n,true);
+    }
+  }catch(x){err.textContent=erroMsg(x)}finally{btn.disabled=false}
+}
+
+/* ---------- anamnese ---------- */
+function formAnam(n,primeira){
+  const p=S.pac.get(n);if(!p)return;S.atual=n;const r=(p.anamnese&&p.anamnese.r)||{};
+  $('#anamCab').innerHTML=`${ftab(p.numero)} &nbsp;<b style="color:var(--ink)">${esc(p.nome)}</b> · ${esc(fCPF(p.cpf))}${primeira?'<br>Primeiro atendimento: preencha com o paciente ou salve depois.':''}${p.anamnese?'<br>Última atualização: '+esc(dtBR(p.anamnese.em)):''}`;
+  const sel=(k)=>`<select name="${k}" aria-label="Resposta"><option value="">—</option><option${r[k]==='Não'?' selected':''}>Não</option><option${r[k]==='Sim'?' selected':''}>Sim</option></select>`;
+  $('#fAnam').innerHTML=ANAM.map(([s,fs])=>`<fieldset><legend>${s}</legend><div class="grid">${fs.map(([k,l,t])=>t==='sn'?`<label class="sn full"><span>${l}</span>${sel(k)}</label>`:t==='snq'?`<label class="sn snq full"><span>${l}</span>${sel(k)}<input name="${k}_q" value="${esc(r[k+'_q'])}" placeholder="Qual?" aria-label="Qual?"></label>`:t==='area'?`<label class="full"><span>${l}</span><textarea name="${k}" rows="3">${esc(r[k])}</textarea></label>`:`<label class="full"><span>${l}</span><input name="${k}" value="${esc(r[k])}"></label>`).join('')}</div></fieldset>`).join('')+`<p class="err" id="anErr"></p><div class="fbar"><button class="btn pri" type="submit">Salvar anamnese</button><button class="btn" type="button" data-a="anamSalvarImp">Salvar e imprimir</button><button class="btn" type="button" data-a="abrirAtual">Voltar ao prontuário</button></div>`;
+  show('anam');
+}
+async function salvarAnam(e){
+  e.preventDefault();const r={};for(const el of e.target.elements)if(el.name)r[el.name]=el.value.trim();
+  const p0=S.pac.get(S.atual),patch={anamnese:{r,em:new Date().toISOString()}},imp=S.impAposSalvar;S.impAposSalvar=false;if(p0&&p0.anamnese)patch.anamHist=[p0.anamnese,...(p0.anamHist||[])].slice(0,10);
+  try{await upd(S.atual,patch);if(imp)imprimirDoc('anamnese',{...p0,...patch});toast('Anamnese salva.');abrir(S.atual)}catch(x){$('#anErr').textContent=erroMsg(x)}
+}
+
+/* ---------- impressão ---------- */
+function preencher(corpo,p,proc){
+  const now=new Date(),v={nome:p.nome,cpf:fCPF(p.cpf),nascimento:br(p.nasc),idade:idade(p.nasc),prontuario:p.numero,telefone:fTel(p.tel),endereco:[p.endereco,p.cidade].filter(Boolean).join(' — '),data:dataBR(now),hora:horaBR(now),procedimento:proc||'______________________________',clinica:S.cfg.nome,responsavel:S.cfg.responsavel||'______________________'};
+  const md=x=>x.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>'),sub=x=>md(esc(x)).replace(/\{\{(\w+)\}\}/g,(m,k)=>k in v?'<b>'+esc(v[k])+'</b>':m);
+  return String(corpo).split(/\n\s*\n/).map(par=>{const ls=par.split('\n');return ls.every(l=>/^- /.test(l))?'<ul>'+ls.map(l=>'<li>'+sub(l.slice(2))+'</li>').join('')+'</ul>':'<p'+(/^\*\*[^*]+\*\*:?\s*$/.test(par.trim())?' class="h"':'')+'>'+ls.map(sub).join('<br>')+'</p>'}).join('');
+}
+function logo(){const l=S.cfg.logo;return l&&/^data:image\/(png|jpe?g|webp);/.test(l)?l:(S.logoPadrao||'')}
+function folha(corpo){
+  const c=S.cfg,lg=logo(),rod=[c.nome,c.endereco,c.telefone,c.cnpj&&'CNPJ '+c.cnpj].filter(Boolean).map(esc).join(' · ');
+  return (lg?`<div class="pg-hdr"><img src="${lg}" alt=""></div>`+(c.marca!=='0'?`<div class="pg-wm"><img src="${lg}" alt=""></div>`:''):'')+
+    `<table class="pg"><thead><tr><td><div class="pg-hs"></div></td></tr></thead><tbody><tr><td><div class="pg-in">${corpo}</div></td></tr></tbody><tfoot><tr><td><div class="pg-fs"></div></td></tr></tfoot></table>`+
+    `<div class="pg-ftr">${rod}</div>`;
+}
+function anamHTML(p){
+  const r=(p.anamnese&&p.anamnese.r)||{},ln='<div class="ln"></div>',val=v=>v?esc(v):ln;
+  const dados=[['Nome do paciente',p.nome],['Data de nascimento',br(p.nasc)],['Sexo',p.sexo],['Profissão',r.profissao],['Estado civil',r.estadoCivil],['Endereço',[p.endereco,p.cidade,p.cep&&'CEP '+p.cep].filter(Boolean).join(' — ')],['E-mail',p.email],['Telefone',fTel(p.tel)],['Contato de emergência',r.emergencia],['Objetivo da consulta',r.objetivo]];
+  let h='<h3>Dados pessoais</h3><table>'+dados.map(([l,v])=>`<tr><td style="width:28%">${l}</td><td>${val(v)}</td></tr>`).join('')+'</table>';
+  const resp=(k,q)=>r[k]?esc(r[k])+(r[k+'_q']?' — '+esc(r[k+'_q']):''):'Sim ( ) &nbsp; Não ( )'+(q?' &nbsp; Qual? ____________':'');
+  const qs=ANAM[1][1];let rows='';for(let i=0;i<qs.length;i+=2){rows+='<tr>'+[qs[i],qs[i+1]].map(x=>x?`<td style="width:30%">${x[1]}</td><td style="width:20%">${resp(x[0],x[2]==='snq')}</td>`:'<td></td><td></td>').join('')+'</tr>'}
+  h+='<h3>Histórico</h3><table>'+rows+'</table><h3>Termo de responsabilidade</h3><p>Estou ciente e de acordo com todas as informações acima relacionadas.</p>';
+  for(const [s,fs] of ANAM.slice(2))h+=`<h3>${s}</h3><table>${fs.map(([k,l,t])=>`<tr><td style="height:${r[k]?'auto':'38mm'};white-space:pre-wrap">${r[k]?esc(r[k]):''}</td></tr>`).join('')}</table>`;
+  return h+(p.anamnese?'<p style="color:#555">Registrada no sistema em '+esc(dtBR(p.anamnese.em))+'.</p>':'');
+}
+function montar(id,p,proc){
+  const now=new Date(),T=tpls(),fx=FIXOS.find(f=>f[0]===id),titulo=fx?fx[1]:(T[id]||{}).titulo||'Documento',c=S.cfg;
+  if(id==='etiqueta')return{titulo,html:`<div class="lab"><i style="background:${cor(p.numero)}"></i><div><b>${esc(p.numero)}</b><div style="font-size:15px;margin-top:6px;font-weight:600">${esc(p.nome)}</div><div style="font-size:12px;color:#555">Nasc. ${esc(br(p.nasc))} · ${esc(c.nome)}</div></div></div>`};
+  const cab=`<div class="dh"><h2>${esc(titulo)}</h2><div class="dn"><span>Prontuário</span><b>${esc(p.numero)}</b></div></div>
+  <table class="dp"><tr><td>Paciente</td><td colspan="3"><b>${esc(p.nome)}</b></td></tr><tr><td>CPF</td><td>${esc(fCPF(p.cpf))}</td><td>Nascimento</td><td>${esc(br(p.nasc))}${p.nasc?' ('+idade(p.nasc)+' anos)':''}</td></tr><tr><td>Telefone</td><td>${esc(fTel(p.tel))}</td><td>Impresso em</td><td>${dataBR(now)} às ${horaBR(now)}</td></tr></table>`;
+  let corpo;
+  if(id==='anamnese')corpo=anamHTML(p);
+  else if(id==='evolucao')corpo='<table><tr><th style="width:14%">Data</th><th>Procedimento / produto / lote</th><th style="width:28%">Observações</th><th style="width:18%">Assinatura</th></tr>'+'<tr><td style="height:34px"></td><td></td><td></td><td></td></tr>'.repeat(16)+'</table>';
+  else corpo=preencher((T[id]||{}).corpo||'',p,proc);
+  const ass=id==='evolucao'?'':`<div class="fim"><div class="sig"><div>Assinatura do(a) paciente<br><small>${esc(p.nome)}</small></div><div>Profissional responsável<br><small>${esc(c.responsavel)}</small></div></div><p class="loc">${esc(c.cidade||'__________')}, ${dataBR(now)}</p></div>`;
+  return{titulo,html:folha(cab+corpo+ass)};
+}
+function abrirDoc(id){
+  const p=S.pac.get(S.atual);if(!p)return;const T=tpls();S.doc=id;
+  const precisa=!!(T[id]&&/\{\{procedimento\}\}/.test(T[id].corpo));$('#mProcBox').hidden=!precisa;if(precisa)$('#mProc').value='';
+  renderDoc();$('#ov').hidden=false;$('#bBaixar').focus();
+}
+function renderDoc(){const p=S.pac.get(S.atual);const d=montar(S.doc,p,$('#mProc').value.trim());$('#mTit').textContent=d.titulo;$('#paper').innerHTML=d.html}
+async function baixar(){
+  const p=S.pac.get(S.atual);if(!p)return;const d=montar(S.doc,p,$('#mProc').value.trim());$('#paper').innerHTML=d.html;
+  if(await baixarHTML(d.titulo+' — '+p.numero,d.html,norm(d.titulo).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+p.numero+'.html'))registrarImp(p,d.titulo,S.doc);
+}
+function registrarImp(p,titulo,id){const em=new Date().toISOString(),cur=S.pac.get(p.numero)||p,patch={impressoes:[{doc:titulo,em},...(cur.impressoes||[])].slice(0,100)};if(id==='anamnese')patch.anamImpressa=em;upd(p.numero,patch).catch(()=>{})}
+async function imprimirDoc(id,p0){
+  const p=p0||S.pac.get(S.atual);if(!p)return;const T=tpls();
+  if(T[id]&&/\{\{procedimento\}\}/.test(T[id].corpo))return abrirDoc(id);
+  const d=montar(id,p,'');toast('Imprimindo: '+d.titulo+'…');
+  const r=await imprimirDireto(d.html,d.titulo+' — '+p.numero);
+  if(r){registrarImp(p,d.titulo,id);toast(r==='direta'?d.titulo+' enviado direto para a impressora.':d.titulo+' enviado para impressão.')}
+}
+async function assinarAnam(){
+  const p=S.pac.get(S.atual);if(!p)return;const em=new Date().toISOString(),a={em,versao:p.anamnese?p.anamnese.em:null};
+  try{await upd(p.numero,{anamAss:a,anamAssHist:[a,...(p.anamAssHist||[])].slice(0,20)});toast('Assinatura da anamnese confirmada.')}catch(x){toast(erroMsg(x),true)}
+}
+const NAV={win32:['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe','~/AppData/Local/Google/Chrome/Application/chrome.exe'],darwin:['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge','/Applications/Chromium.app/Contents/MacOS/Chromium','/Applications/Brave Browser.app/Contents/MacOS/Brave Browser']};
+const semJanela=()=>{try{return localStorage.getItem('impDireta')!=='0'}catch(x){return true}};
+async function imprimirSemJanela(titulo,html){
+  const d=S.desk;if(S.falhaDireta||!semJanela()||!(d&&d.fs&&d.childProcess&&d.os&&d.permissions))return false;/* não usado fora do Claude */
+  try{
+    const st=await d.permissions.state('full-access');if(st==='denied'||st==='unavailable')return false;
+    const plat=await d.os.platform(),tmp=(await d.os.tmpdir()).replace(/\\/g,'/'),dir=tmp+'/prontuarios-impressao';
+    await d.fs.mkdir(dir,{recursive:true});
+    for(const e of await d.fs.readdir(dir).catch(()=>[]))if(e.isFile&&/^doc-\d+\.html$/.test(e.name))await d.fs.rm(dir+'/'+e.name).catch(()=>{});
+    let nav=null;for(const c of NAV[plat]||[])if(await d.fs.exists(c).catch(()=>false)){nav=c;break}
+    if(!nav){toast('Não encontrei o Chrome ou o Edge neste computador para imprimir direto. Abrindo a janela da impressora.',true);return false}
+    if(nav.startsWith('~/'))nav=(await d.os.homedir()).replace(/\\/g,'/')+nav.slice(1);
+    const file=dir+'/doc-'+Date.now()+'.html';await d.fs.writeFile(file,docHTML(titulo,html,true),'utf8');
+    const url=encodeURI('file://'+(plat==='win32'?'/':'')+file);
+    const pr=d.childProcess.spawn(nav,['--kiosk-printing','--user-data-dir='+dir+'/perfil','--no-first-run','--no-default-browser-check','--disable-extensions','--disable-sync','--window-position=-2400,-2400','--window-size=900,700','--app='+url]);
+    pr.on('error',()=>{S.falhaDireta=true;toast('A impressão direta falhou. Clique em Imprimir de novo para usar a janela da impressora.',true)});
+    return true;
+  }catch(x){S.falhaDireta=true;toast('A impressão direta não está liberada neste computador. Usando a janela da impressora.',true);return false}
+}
+async function imprimirDireto(html,titulo){
+  if(await imprimirSemJanela(titulo||'Documento',html))return 'direta';
+  const w=S.desk&&S.desk.window;
+  if(!w||!w.print){
+    const st=S.desk&&S.desk.install?await S.desk.install.state().catch(()=>'unavailable'):'unavailable';
+    toast(st==='available'?'Para imprimir direto, instale o sistema como app (botão “Instalar app” no topo). Por enquanto, use “Baixar arquivo”.':st==='installed'?'Abra o app do sistema (botão “Abrir app” no topo) para imprimir direto.':'Para imprimir direto, use o programa instalado. Aqui, use “Baixar arquivo”.',true);
+    return false;
+  }
+  const a=$('#printArea');a.innerHTML='<div class="paper">'+html+'</div>';
+  try{await w.print();return window.prontuarios&&semJanela()?'direta':true}
+  catch(x){if(x&&x.cancelado)return false;if(x&&x.amigavel){toast(x.amigavel,true);return false}toast(/^E(BUSY|NOTSUP)/.test(String(x&&x.message))?'Clique uma vez na janela do sistema e tente imprimir de novo.':'Não foi possível abrir a impressão.',true);return false}
+  finally{setTimeout(()=>{a.innerHTML=''},1500)}
+}
+async function imprimir(){
+  const p=S.pac.get(S.atual);if(!p)return;const d=montar(S.doc,p,$('#mProc').value.trim());$('#paper').innerHTML=d.html;
+  const r=await imprimirDireto(d.html,d.titulo+' — '+p.numero);if(r){registrarImp(p,d.titulo,S.doc);toast(r==='direta'?'Enviado direto para a impressora padrão.':'Documento enviado para impressão.')}
+}
+function docHTML(titulo,corpo,fechar){
+  const css=[...document.querySelectorAll('style')].map(s=>s.textContent).filter(t=>t.includes('.paper{')).join('');
+  const js=fechar?'window.onload=function(){setTimeout(function(){window.print();setTimeout(function(){window.close()},500)},400)}':'window.onload=function(){window.print()}';
+  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+esc(titulo)+'</title><style>body{margin:0;background:#fff}'+css+'#printArea{display:block!important}</style></head><body><div id="printArea"><div class="paper">'+corpo+'</div></div><script>'+js+'<\/script></body></html>';
+}
+async function baixarHTML(titulo,corpo,nome){
+  if(!S.dl){toast('Não foi possível baixar o arquivo neste computador.',true);return false}
+  const html=docHTML(titulo,corpo,false);
+  try{await S.dl.save({filename:nome,data:html});toast('Arquivo baixado. Abra-o para imprimir.');return true}
+  catch(x){if(x&&x.code!=='declined')toast('Não foi possível baixar o arquivo.',true);return false}
+}
+
+/* ---------- arquivo ---------- */
+function arquivo(){
+  const sit=$('#fSit').value,ex=$('#fExtra').value;
+  let L=lista().filter(p=>(!sit||(p.situacao||'Ativo')===sit)&&(ex!=='pend'||anamPend(p))&&(ex!=='inc'||faltando(p).length)&&(ex!=='venc'||anamVenc(p))&&(ex!=='fora'||p.fora)&&(ex!=='ass'||anamAssPend(p))&&(ex!=='velho'||((p.situacao||'Ativo')==='Ativo'&&velho(p))));
+  const tot=lista().length,at=lista().filter(p=>(p.situacao||'Ativo')==='Ativo').length;
+  $('#arqResumo').textContent=`${tot} prontuários · ${at} ativos · ${tot-at} no arquivo morto · próximo número: ${pad(proximo())}`+(L.length!==tot?` · ${L.length} no filtro`:'');
+  $('#arqBody').innerHTML=L.length?L.slice(0,S.lim).map(p=>`<tr data-a="abrir" data-n="${esc(p.numero)}"><td>${ftab(p.numero)}</td><td><b>${esc(p.nome)}</b>${anamPend(p)?' <span class="badge pend">anamnese pendente</span>':''}${faltando(p).length?`<span class="falta">Falta ${esc(faltando(p).join(', '))}</span>`:''}</td><td class="nw">${esc(p.cpf?fCPF(p.cpf):'—')}</td><td class="nw">${esc(fTel(p.tel)||'—')}</td><td class="nw">${esc(br(p.ultima)||'—')}</td><td class="nw">${p.fora?'<span class="badge out">Fora do arquivo</span>':esc(local(p))}</td></tr>`).join(''):'<tr><td colspan="6" class="mute">Nenhum prontuário ainda. Comece buscando um CPF em “Buscar”.</td></tr>';
+  $('#bMais').hidden=L.length<=S.lim;$('#bXlsx').hidden=!S.dl;$('#bModelo').hidden=!S.dl;
+}
+
+/* ---------- planilhas: exportar e importar ---------- */
+const COLS=[['numero','Nº prontuário'],['nome','Nome completo'],['social','Nome social'],['cpf','CPF'],['nasc','Data de nascimento'],['tel','Telefone'],['email','E-mail'],['cep','CEP'],['endereco','Endereço'],['cidade','Cidade'],['primeira','Primeira consulta'],['ultima','Última consulta'],['situacao','Situação'],['caixa','Caixa'],['obs','Observações']];
+const MAP={numero:['no prontuario','n prontuario','numero prontuario','numero do prontuario','prontuario','numero','n','no','num'],nome:['nome completo','nome','paciente','nome do paciente'],social:['nome social','apelido'],cpf:['cpf'],nasc:['data de nascimento','nascimento','data nascimento','dt nascimento','nasc'],tel:['telefone','celular','whatsapp','fone','tel','telefone whatsapp'],email:['e mail','email'],cep:['cep'],endereco:['endereco'],cidade:['cidade'],primeira:['primeira consulta','data primeira consulta'],ultima:['ultima consulta','data ultima consulta'],situacao:['situacao'],caixa:['caixa','caixa do arquivo morto','caixa arquivo morto'],obs:['observacoes','observacao','obs']};
+const hnorm=h=>norm(String(h).replace(/[º°]/g,'o')).replace(/[^a-z0-9]+/g,' ').trim();
+function pData(v){
+  if(v==null||v==='')return '';
+  if(typeof v==='number'&&v>2000&&v<80000){const d=new Date(Math.round((v-25569)*86400000));return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())}
+  const s=String(v).trim();let m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/);
+  if(m){let y=+m[3];if(y<100)y+=y>30?1900:2000;if(+m[2]>12||+m[1]>31)return '';return y+'-'+p2(m[2])+'-'+p2(m[1])}
+  m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[1]+'-'+m[2]+'-'+m[3]:'';
+}
+async function salvarXlsx(nome,linhas,aba){
+  if(!window.XLSX)return toast('A biblioteca de planilhas não carregou. Recarregue a página.',true);
+  if(!S.dl)return toast('Download indisponível nesta visualização.',true);
+  const ws=XLSX.utils.json_to_sheet(linhas);ws['!cols']=Object.keys(linhas[0]||{}).map(k=>({wch:Math.min(40,Math.max(12,k.length+2))}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,aba);
+  try{await S.dl.save({filename:nome,data:new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})])});toast('Planilha baixada.')}catch(x){if(x&&x.code!=='declined')toast('Não foi possível baixar a planilha.',true)}
+}
+function exportar(){
+  const an=ANAM.flatMap(x=>x[1]);
+  const L=lista().map(p=>{const o={'Nº prontuário':p.numero,'Nome completo':p.nome,'Nome social':p.social||'','CPF':p.cpf?fCPF(p.cpf):'','Data de nascimento':br(p.nasc),'Idade':idade(p.nasc),'Sexo':p.sexo||'','Telefone':fTel(p.tel),'E-mail':p.email||'','CEP':p.cep||'','Endereço':p.endereco||'','Cidade':p.cidade||'','Primeira consulta':br(p.primeira),'Última consulta':br(p.ultima),'Nº de atendimentos':(p.historico||[]).length,'Situação':p.situacao||'Ativo','Localização':local(p),'Caixa':p.caixa||'','Dados pendentes':faltando(p).join(', '),'Anamnese':p.anamnese?'Preenchida em '+dtBR(p.anamnese.em):p.anamPapel?'Em papel (ficha antiga)':'Pendente','Anamnese assinada':p.anamAss&&!anamAssPend(p)?'Sim — '+dtBR(p.anamAss.em):anamAssPend(p)?'Aguardando assinatura':'—','Anamnese em dia (6 meses)':anamPend(p)?'Pendente':anamVenc(p)?'Vencida':'Em dia','No arquivo':p.fora?'Fora — '+(p.fora.prof||'')+(p.fora.obs?' — '+p.fora.obs:''):'Sim','Observações':p.obs||''};const r=(p.anamnese&&p.anamnese.r)||{};for(const [k,l,t] of an)o['Anamnese — '+l]=(r[k]||'')+(t==='snq'&&r[k+'_q']?' — '+r[k+'_q']:'');return o});
+  if(!L.length)return toast('Ainda não há prontuários para exportar.',true);
+  salvarXlsx('prontuarios-completo-'+hoje()+'.xlsx',L,'Prontuários');
+}
+function modelo(){const o={};for(const [,l] of COLS)o[l]='';Object.assign(o,{'Nº prontuário':'00001','Nome completo':'Exemplo Fictício da Silva','CPF':'529.982.247-25','Data de nascimento':'14/03/1985','Telefone':'(11) 98765-4321','Situação':'Ativo','Observações':'Apague esta linha de exemplo'});salvarXlsx('modelo-importacao-prontuarios.xlsx',[o],'Pacientes')}
+async function lerPlanilha(file){
+  if(!window.XLSX)throw new Error('A biblioteca de planilhas não carregou. Recarregue a página.');
+  const buf=await file.arrayBuffer();let wb;
+  if(/\.csv$/i.test(file.name)){let t=new TextDecoder('utf-8').decode(buf);if(t.includes(String.fromCharCode(65533)))t=new TextDecoder('windows-1252').decode(buf);const l1=t.split(/\r?\n/)[0]||'';wb=XLSX.read(t.replace(new RegExp('^'+String.fromCharCode(65279)),''),{type:'string',raw:true,FS:(l1.split(';').length>l1.split(',').length)?';':','})}
+  else wb=XLSX.read(buf,{type:'array'});
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:true});
+}
+function analisar(rows){
+  if(!rows.length)return{erro:'A planilha está vazia.'};
+  const col={};for(const h of Object.keys(rows[0]))for(const k in MAP)if(!col[k]&&MAP[k].includes(hnorm(h)))col[k]=h;
+  if(!col.nome)return{erro:'Não encontrei a coluna de nome. Use o cabeçalho “Nome completo” (baixe a planilha-modelo).'};
+  const cpfs=new Map(),nums=new Set(),ok=[],erros=[],txt=v=>String(v??'').trim();
+  rows.forEach((r,i)=>{
+    const g=k=>col[k]?r[col[k]]:'',nome=txt(g('nome')).replace(/\s+/g,' '),linha=i+2;if(!nome)return;
+    let cpf=dig(g('cpf'));if(cpf.length>=9&&cpf.length<11)cpf=cpf.padStart(11,'0');let obs=txt(g('obs'));
+    if(cpf&&!cpfOk(cpf)){obs=(obs?obs+' | ':'')+'CPF da planilha inválido: '+txt(g('cpf'));cpf=''}
+    if(cpf){const ex=lista().find(p=>p.cpf===cpf);if(ex)return erros.push([linha,nome,'CPF já está no prontuário '+ex.numero]);if(cpfs.has(cpf))return erros.push([linha,nome,'CPF repetido na planilha (linha '+cpfs.get(cpf)+')']);cpfs.set(cpf,linha)}
+    const num=+dig(g('numero'))||0;
+    if(num){const id=pad(num);if(S.pac.has(id))return erros.push([linha,nome,'Nº '+id+' já está em uso']);if(nums.has(id))return erros.push([linha,nome,'Nº '+id+' repetido na planilha']);nums.add(id)}
+    let tel=dig(g('tel'));if(tel.length>=12&&tel.startsWith('55'))tel=tel.slice(2);
+    ok.push({num,linha,d:{nome,social:txt(g('social')),cpf,nasc:pData(g('nasc')),sexo:'',tel,email:txt(g('email')),cep:txt(g('cep')),endereco:txt(g('endereco')),cidade:txt(g('cidade')),obs,situacao:norm(g('situacao')).includes('morto')?'Arquivo morto':'Ativo',caixa:txt(g('caixa')),primeira:pData(g('primeira')),ultima:pData(g('ultima')),historico:[],anamnese:null,anamPapel:true,impressoes:[],importadoEm:new Date().toISOString(),criadoEm:new Date().toISOString()}});
+  });
+  let m=0;for(const k of S.pac.keys())m=Math.max(m,+k||0);for(const o of ok)m=Math.max(m,o.num);if(!m)m=Math.max(1,+S.cfg.inicio||1)-1;
+  for(const o of ok)if(!o.num)o.num=++m;
+  return{ok,erros,col};
+}
+async function previa(file){
+  const box=$('#impPrev');S.imp=null;if(!file){box.innerHTML='';return}
+  if(!S.pronto){box.innerHTML='<p class="err">Aguarde o arquivo terminar de carregar e escolha a planilha de novo.</p>';return}
+  box.innerHTML='<p class="mute">Lendo a planilha…</p>';
+  try{
+    const A=analisar(await lerPlanilha(file));if(A.erro){box.innerHTML='<p class="err">'+esc(A.erro)+'</p>';return}S.imp=A;
+    const inc=A.ok.filter(o=>faltando(o.d).length).length,rec=COLS.filter(([k])=>A.col[k]).map(c=>c[1]);
+    box.innerHTML=`<p><b>${A.ok.length} paciente(s) prontos para importar</b>${inc?` · <span class="falta" style="display:inline">${inc} com dados incompletos (ficarão com alerta)</span>`:''}${A.erros.length?` · <span class="bad">${A.erros.length} linha(s) com problema não serão importadas</span>`:''}</p>
+    <p class="mute" style="font-size:14px">Colunas reconhecidas: ${esc(rec.join(', '))}</p>
+    ${A.ok.length?`<div class="scroll"><table class="t"><thead><tr><th>Nº</th><th>Nome</th><th>CPF</th><th>Nascimento</th><th>Telefone</th><th>Falta</th></tr></thead><tbody>${A.ok.slice(0,8).map(o=>`<tr><td>${ftab(pad(o.num))}</td><td>${esc(o.d.nome)}</td><td class="nw">${esc(o.d.cpf?fCPF(o.d.cpf):'—')}</td><td class="nw">${esc(br(o.d.nasc)||'—')}</td><td class="nw">${esc(fTel(o.d.tel)||'—')}</td><td class="falta" style="display:table-cell">${esc(faltando(o.d).join(', '))}</td></tr>`).join('')}</tbody></table></div>${A.ok.length>8?`<p class="mute">… e mais ${A.ok.length-8}.</p>`:''}`:''}
+    ${A.erros.length?`<details style="margin:10px 0"><summary>Ver linhas com problema</summary><ul>${A.erros.slice(0,100).map(([l,n,m])=>`<li>Linha ${l} — ${esc(n)}: ${esc(m)}</li>`).join('')}</ul></details>`:''}
+    <div class="fbar" style="margin-top:10px">${A.ok.length&&S.podeGravar?`<button class="btn pri" data-a="importar" id="bImp">Importar ${A.ok.length} paciente(s)</button>`:''}<span class="mute" id="impProg"></span></div>`;
+  }catch(x){box.innerHTML='<p class="err">Não consegui ler a planilha: '+esc(x.message||'formato não reconhecido')+'</p>'}
+}
+async function importar(){
+  const A=S.imp;if(!A||!A.ok.length)return;const b=$('#bImp');b.disabled=true;let feitos=0;const falhas=[];
+  const grava=async(id,d)=>{try{await S.db.doc('pacientes/'+id).set(d)}catch(x){if(x&&(x.code==='unavailable'||x.code==='resource_exhausted')){await new Promise(r=>setTimeout(r,800+Math.random()*900));await S.db.doc('pacientes/'+id).set(d)}else throw x}};
+  for(let i=0;i<A.ok.length;i+=8){
+    await Promise.all(A.ok.slice(i,i+8).map(async o=>{const id=pad(o.num);if(S.pac.has(id)){falhas.push(id+' (nº já usado)');return}try{const d={...o.d,numero:id};if(S.demo)S.pac.set(id,d);else await grava(id,d);feitos++}catch(x){falhas.push(id+' — '+o.d.nome)}}));
+    $('#impProg').textContent='Importando… '+feitos+' de '+A.ok.length;
+  }
+  S.imp=null;$('#impFile').value='';
+  $('#impPrev').innerHTML=`<p><b>${feitos} prontuário(s) importado(s).</b>${falhas.length?' <span class="bad">Não importados: '+esc(falhas.join('; '))+'</span>':''}</p>`;
+  if(S.demo)refresh();arquivo();
+}
+
+/* ---------- termos ---------- */
+function termos(sel){
+  const T=tpls(),k0=Object.keys(T)[0];S.tsel=sel||S.tsel||k0;if(!T[S.tsel]&&S.tsel!=='__novo')S.tsel=k0;
+  if(!k0&&S.tsel!=='__novo'){$('#tList').innerHTML='';$('#tEd').innerHTML='<p class="mute">Carregando termos…</p>';return}
+  $('#tList').innerHTML=Object.entries(T).map(([k,t])=>`<button data-a="tSel" data-k="${esc(k)}" aria-current="${k===S.tsel}">${esc(t.titulo)}${t.alterado?' <small class="mute">(editado)</small>':''}</button>`).join('')+FIXOS.map(([k,t])=>`<button disabled title="Gerada pelo sistema">${t} <small class="mute">(automática)</small></button>`).join('');
+  $('#bTNovo').hidden=!S.canEdit;
+  const t=S.tsel==='__novo'?{titulo:'',corpo:'Eu, {{nome}}, CPF {{cpf}}, prontuário nº {{prontuario}}, declaro que...'}:T[S.tsel];
+  $('#tEd').innerHTML=`<form class="f" id="fTermo" novalidate style="max-width:none"><label><span>Título</span><input name="titulo" value="${esc(t.titulo)}" ${S.canEdit?'':'readonly'}></label>
+  <div><span style="font-size:14px;font-weight:600">Campos automáticos (clique para inserir)</span><div class="chips">${CAMPOS.map(c=>`<code role="button" tabindex="0" data-a="tIns" data-c="${c}" style="cursor:pointer">{{${c}}}</code>`).join('')}</div></div>
+  <label><span>Texto (linha em branco = novo parágrafo)</span><textarea id="tCorpo" name="corpo" ${S.canEdit?'':'readonly'}>${esc(t.corpo)}</textarea></label>
+  <p class="err" id="tErr"></p>
+  ${S.canEdit?`<div class="fbar"><button class="btn pri" type="submit">Salvar termo</button>${t.alterado?'<button class="btn" type="button" data-a="tDel">Restaurar texto padrão</button>':''}${S.tsel!=='__novo'&&!t.padrao?'<button class="btn" type="button" data-a="tDel">Excluir termo</button>':''}</div>`:'<p class="mute">Só quem edita a página pode alterar os termos.</p>'}</form>`;
+}
+async function salvarTermo(e){
+  e.preventDefault();const f=e.target,titulo=f.elements.titulo.value.trim(),corpo=f.elements.corpo.value;
+  if(!titulo)return $('#tErr').textContent='Dê um título ao termo.';
+  const id=S.tsel==='__novo'?'t'+Date.now().toString(36):S.tsel;
+  try{if(S.demo){S.termos[id]={titulo,corpo}}else await S.db.doc('termos/'+id).set({titulo,corpo});S.tsel=id;if(S.demo)termos();toast('Termo salvo.')}catch(x){$('#tErr').textContent=erroMsg(x)}
+}
+async function apagarTermo(){
+  const id=S.tsel;try{if(S.demo)delete S.termos[id];else await S.db.doc('termos/'+id).delete();if(!TPL0[id])S.tsel=null;if(S.demo)termos();toast(TPL0[id]?'Texto padrão restaurado.':'Termo excluído.')}catch(x){toast(erroMsg(x),true)}
+}
+
+/* ---------- configurações ---------- */
+function config(){$('#impDireta').checked=semJanela();const d=S.desk;$('#impInfo').textContent=window.prontuarios?'Programa instalado: impressão direta disponível.':'No navegador, a impressão abre a janela da impressora. Instale o programa para imprimir direto.';const f=$('#fCfg');for(const k in CFG0)if(f.elements[k]&&f.elements[k].type!=='checkbox')f.elements[k].value=S.cfg[k]??'';f.elements.marca.checked=S.cfg.marca!=='0';S.logoNovo=undefined;$('#logoPrev').src=logo();for(const el of f.elements)if(el.name)el.readOnly=!S.canEdit;$('#cfgErr').textContent=S.canEdit?'':'Só quem edita a página pode alterar as configurações.'}
+async function salvarCfg(e){
+  e.preventDefault();const f=e.target,c={};for(const k in CFG0)if(f.elements[k]&&f.elements[k].type!=='checkbox')c[k]=f.elements[k].value.trim();c.marca=f.elements.marca.checked?'1':'0';c.logo=S.logoNovo!==undefined?S.logoNovo:(S.cfg.logo||'');c.inicio=Math.max(1,+dig(c.inicio)||1);c.porGaveta=Math.max(1,+dig(c.porGaveta)||300);c.profissionais=f.elements.profissionais.value.split('\n').map(x=>x.trim()).filter(Boolean).join('\n');
+  try{if(S.demo){S.cfg={...CFG0,...c};refresh()}else await S.db.doc('config/clinica').set(c);toast('Configurações salvas.')}catch(x){$('#cfgErr').textContent=erroMsg(x)}
+}
+
+/* ---------- retirada, devolução e fechamento do dia ---------- */
+async function retirar(n,prof){
+  const p=S.pac.get(n);if(!p||p.fora)return;const em=new Date().toISOString();
+  try{await upd(n,{fora:{em,prof,obs:''},movs:[{t:'R',em,prof},...(p.movs||[])].slice(0,300)});toast('Retirada registrada: prontuário '+n+' com '+prof+'.')}catch(x){toast(erroMsg(x),true)}
+}
+async function devolver(n){
+  const p=S.pac.get(n);if(!p||!p.fora)return;const em=new Date().toISOString();
+  try{await upd(n,{fora:null,movs:[{t:'D',em,prof:p.fora.prof||'',obs:p.fora.obs||'',desde:p.fora.em},...(p.movs||[])].slice(0,300)});delete S.obsDraft[n];toast('Prontuário '+n+' devolvido ao arquivo.')}catch(x){toast(erroMsg(x),true)}
+}
+async function salvarObs(n){
+  const p=S.pac.get(n),i=document.querySelector('[data-obs="'+n+'"]'),obs=i?i.value.trim():'';if(!p||!p.fora)return;
+  if(!obs)return toast('Escreva o motivo antes de salvar.',true);
+  try{await upd(n,{fora:{...p.fora,obs},movs:[{t:'O',em:new Date().toISOString(),prof:p.fora.prof||'',obs},...(p.movs||[])].slice(0,300)});delete S.obsDraft[n];toast('Motivo registrado.')}catch(x){toast(erroMsg(x),true)}
+}
+function fora(){
+  const L=lista().filter(p=>p.fora).sort((a,b)=>String(a.fora.em).localeCompare(String(b.fora.em))),h=hoje();
+  $('#foraLead').innerHTML=L.length?`<b>${L.length} prontuário(s) fora do arquivo agora.</b> Antes de encerrar o dia, devolva cada um ou escreva o motivo de ficar fora.`:'<b>Todos os prontuários estão no arquivo.</b>';
+  $('#foraBody').innerHTML=L.length?L.map(p=>{const f=p.fora,ant=diaLocal(f.em)<h,v=S.obsDraft[p.numero]??f.obs??'',n=esc(p.numero);
+    return `<tr><td>${ftab(p.numero)}</td><td><button class="lnk" data-a="abrir" data-n="${n}">${esc(p.nome)}</button></td><td class="nw${ant?' late':''}">${esc(dtBR(f.em))}${ant?'<br><small>desde outro dia</small>':''}</td><td>${esc(f.prof||'—')}</td><td><div style="display:flex;gap:6px"><input data-obs="${n}" value="${esc(v)}" placeholder="Ex.: ficha com a profissional para concluir a evolução"><button class="btn" data-a="salvarObs" data-n="${n}">Salvar</button></div></td><td><button class="btn pri" data-a="devolver" data-n="${n}">Devolver</button></td></tr>`}).join(''):'<tr><td colspan="6" class="mute">Nenhum prontuário fora do arquivo.</td></tr>';
+  const fc=S.fech[h];if(!L.some(p=>!String(p.fora.obs||'').trim()))$('#fechErr').textContent='';
+  $('#fechInfo').textContent=fc?`Dia ${br(h)} finalizado às ${horaBR(new Date(fc.em))}${fc.pendentes&&fc.pendentes.length?`, com ${fc.pendentes.length} prontuário(s) fora e justificado(s).`:', com todos os prontuários no arquivo.'} Se algo mudou depois, finalize de novo.`:'O dia de hoje ainda não foi finalizado.';
+}
+async function fecharDia(){
+  const L=lista().filter(p=>p.fora),sem=L.filter(p=>!String(p.fora.obs||'').trim()),e=$('#fechErr');e.textContent='';
+  if(sem.length){e.textContent='Não dá para finalizar: devolva ou escreva o motivo para '+sem.map(p=>p.numero+' ('+p.nome+')').join(', ')+'.';return}
+  const h=hoje(),d={dia:h,em:new Date().toISOString(),pendentes:L.map(p=>({numero:p.numero,nome:p.nome,prof:p.fora.prof||'',obs:p.fora.obs,desde:p.fora.em}))};
+  try{if(S.demo){S.fech[h]=d;fora()}else await S.db.doc('fechamentos/'+h).set(d);toast(L.length?'Dia finalizado com '+L.length+' prontuário(s) fora, justificado(s).':'Dia finalizado: todos os prontuários estão no arquivo.')}catch(x){e.textContent=erroMsg(x)}
+}
+
+/* ---------- relatórios ---------- */
+function periodo(t){const d=new Date(),f=x=>x.getFullYear()+'-'+p2(x.getMonth()+1)+'-'+p2(x.getDate());let de=f(d);if(t==='7'){const x=new Date();x.setDate(x.getDate()-6);de=f(x)}else if(t==='mes')de=f(new Date(d.getFullYear(),d.getMonth(),1));$('#rDe').value=de;$('#rAte').value=f(d);relatorio()}
+function relDados(){
+  let de=$('#rDe').value||hoje(),ate=$('#rAte').value||de;if(ate<de)[de,ate]=[ate,de];
+  const dentro=iso=>{if(!iso)return false;const d=String(iso).length===10?iso:diaLocal(iso);return d>=de&&d<=ate},inc=[],mov=[],ter=[],an=[],asn=[];
+  for(const p of lista()){
+    if(dentro(p.criadoEm))inc.push([p.criadoEm,p.numero,p.nome,p.importadoEm?'Importação de planilha':p.anamPapel?'Ficha antiga (migração)':'Novo cadastro']);
+    for(const m of p.movs||[])if(dentro(m.em))mov.push([m.em,p.numero,p.nome,MOV[m.t]||m.t,m.prof||'',m.obs||'']);
+    for(const i of p.impressoes||[])if(dentro(i.em))ter.push([i.em,p.numero,p.nome,i.doc]);
+    for(const a of [p.anamnese,...(p.anamHist||[])])if(a&&dentro(a.em))an.push([a.em,p.numero,p.nome]);
+    for(const a of p.anamAssHist||[])if(dentro(a.em))asn.push([a.em,p.numero,p.nome]);
+  }
+  for(const x of [inc,mov,ter,an,asn])x.sort((a,b)=>String(b[0]).localeCompare(String(a[0])));
+  const tipos={};for(const t of ter)tipos[t[3]]=(tipos[t[3]]||0)+1;
+  const fech=Object.values(S.fech).filter(f=>f&&f.dia>=de&&f.dia<=ate).sort((a,b)=>b.dia.localeCompare(a.dia));
+  const foraJa=lista().filter(p=>p.fora);
+  const T=(titulo,cab,linhas)=>({titulo,cab,linhas});
+  return{de,ate,
+    kpis:[['Inclusões',inc.length],['Retiradas',mov.filter(m=>m[3]==='Retirada').length],['Devoluções',mov.filter(m=>m[3]==='Devolução').length],['Termos e fichas impressos',ter.length],['Anamneses preenchidas',an.length],['Anamneses assinadas',asn.length],['Aguardando assinatura',lista().filter(anamAssPend).length],['Fora do arquivo agora',foraJa.length]],
+    tabelas:[
+      T('Fora do arquivo agora',['Nº','Paciente','Desde','Profissional','Motivo'],foraJa.map(p=>[p.numero,p.nome,dtBR(p.fora.em),p.fora.prof||'',p.fora.obs||''])),
+      T('Inclusões de prontuário',['Data e hora','Nº','Paciente','Origem'],inc.map(r=>[dtBR(r[0]),r[1],r[2],r[3]])),
+      T('Retiradas e devoluções',['Data e hora','Nº','Paciente','Movimento','Profissional','Observação'],mov.map(r=>[dtBR(r[0]),r[1],r[2],r[3],r[4],r[5]])),
+      T('Termos e fichas impressos por tipo',['Documento','Quantidade'],Object.entries(tipos).sort((a,b)=>b[1]-a[1]).map(([d,q])=>[d,String(q)])),
+      T('Termos e fichas impressos',['Data e hora','Nº','Paciente','Documento'],ter.map(r=>[dtBR(r[0]),r[1],r[2],r[3]])),
+      T('Anamneses preenchidas ou atualizadas',['Data e hora','Nº','Paciente'],an.map(r=>[dtBR(r[0]),r[1],r[2]])),
+      T('Anamneses assinadas (confirmadas)',['Data e hora','Nº','Paciente'],asn.map(r=>[dtBR(r[0]),r[1],r[2]])),
+      T('Anamneses aguardando assinatura',['Nº','Paciente','Impressa em'],lista().filter(anamAssPend).map(p=>[p.numero,p.nome,p.anamImpressa?dtBR(p.anamImpressa):'Ainda não impressa'])),
+      T('Fechamentos do dia',['Dia','Finalizado às','Prontuários fora (justificados)'],fech.map(f=>[br(f.dia),horaBR(new Date(f.em)),(f.pendentes||[]).length?(f.pendentes||[]).map(x=>x.numero+' '+x.nome+' — '+x.obs).join('; '):'Nenhum'])),
+    ]};
+}
+function relatorio(){
+  if(!$('#rDe').value){$('#rDe').value=hoje();$('#rAte').value=hoje()}
+  const D=relDados();
+  $('#rKpis').innerHTML=D.kpis.map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('#rCorpo').innerHTML=D.tabelas.map(t=>`<h3 class="sec">${esc(t.titulo)} <span class="mute" style="font-weight:500;font-size:15px">(${t.linhas.length})</span></h3>${t.linhas.length?`<div class="scroll"><table class="t stack"><thead><tr>${t.cab.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.linhas.slice(0,300).map(r=>`<tr style="cursor:default">${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${t.linhas.length>300?'<p class="mute">Mostrando 300. O arquivo baixado traz todos.</p>':''}`:'<p class="mute">Nenhum registro no período.</p>'}`).join('');
+  $('#bRX').hidden=$('#bRP').hidden=!S.dl;
+}
+function relXlsx(){
+  if(!window.XLSX)return toast('A biblioteca de planilhas não carregou. Recarregue a página.',true);
+  const D=relDados(),wb=XLSX.utils.book_new();
+  const res=XLSX.utils.aoa_to_sheet([['Período',br(D.de)+' a '+br(D.ate)],[],...D.kpis.map(([l,v])=>[l,v])]);res['!cols']=[{wch:30},{wch:24}];XLSX.utils.book_append_sheet(wb,res,'Resumo');
+  for(const t of D.tabelas){const ws=XLSX.utils.aoa_to_sheet([t.cab,...(t.linhas.length?t.linhas:[['Nenhum registro no período']])]);ws['!cols']=t.cab.map(c=>({wch:Math.max(14,c.length+4)}));XLSX.utils.book_append_sheet(wb,ws,t.titulo.slice(0,31))}
+  if(!S.dl)return toast('Download indisponível nesta visualização.',true);
+  S.dl.save({filename:'relatorio-prontuarios-'+D.de+'-a-'+D.ate+'.xlsx',data:new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})])}).then(()=>toast('Relatório baixado.')).catch(x=>{if(x&&x.code!=='declined')toast('Não foi possível baixar.',true)});
+}
+function relCorpo(D){
+  const c=S.cfg,now=new Date();
+  return folha(`<div class="dh"><h2>Relatório de prontuários</h2><div class="dn"><span>Período</span><b style="font-size:16px">${br(D.de)} a ${br(D.ate)}</b></div></div><p style="color:#555">Gerado em ${dataBR(now)} às ${horaBR(now)}.</p><table><tr>${D.kpis.map(([l])=>`<th>${l}</th>`).join('')}</tr><tr>${D.kpis.map(([,v])=>`<td style="font-size:18px;font-weight:700">${v}</td>`).join('')}</tr></table>`+D.tabelas.map(t=>`<h3>${esc(t.titulo)} (${t.linhas.length})</h3>${t.linhas.length?`<table><tr>${t.cab.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${t.linhas.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`:'<p style="color:#555">Nenhum registro no período.</p>'}`).join(''));
+}
+function relPrint(){
+  const D=relDados();baixarHTML('Relatório de prontuários '+br(D.de)+' a '+br(D.ate),relCorpo(D),'relatorio-prontuarios-'+D.de+'-a-'+D.ate+'.html');
+}
+
+function icone(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();g.fill()};
+  g.fillStyle='#ffe600';rr(0,0,256,256,56);g.fillStyle='#151515';rr(40,62,84,44,12);rr(40,84,176,118,16);g.fillStyle='#ffe600';g.font='bold 62px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Nº',128,145);return c.toDataURL('image/png')}
+
+function refresh(){
+  $('#brandNome').textContent=S.cfg.nome||'Sua Clínica';
+  const nf=lista().filter(p=>p.fora).length;$('#navFora').textContent='Fora do arquivo'+(nf?' ('+nf+')':'');
+  $('#profs').innerHTML=String(S.cfg.profissionais||'').split('\n').filter(Boolean).map(x=>`<option value="${esc(x)}">`).join('');
+  const ae=document.activeElement,digitando=v=>ae&&ae.matches&&ae.matches('input,textarea')&&ae.closest('#v-'+v);
+  if(S.view==='busca')buscar();else if(S.view==='pac'&&S.atual){if(!digitando('pac'))abrir(S.atual)}else if(S.view==='arquivo')arquivo();else if(S.view==='cad')numPrev();else if(S.view==='fora'){if(!digitando('fora'))fora()}else if(S.view==='rel')relatorio();
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
+  if(a==='nav'){const v=b.dataset.v;show(v);if(v==='busca'){buscar();$('#q').focus()}else if(v==='arquivo')arquivo();else if(v==='termos')termos();else if(v==='config')config();else if(v==='fora')fora();else if(v==='rel')relatorio()}
+  else if(a==='modo')setModo(b.dataset.m);
+  else if(a==='novo')formCad(null,dig($('#q').value));
+  else if(a==='abrir')abrir(b.dataset.n);
+  else if(a==='abrirAtual')abrir(S.atual);
+  else if(a==='voltar')S.editando?abrir(S.editando):(show('busca'),buscar());
+  else if(a==='editar')formCad(S.pac.get(S.atual));
+  else if(a==='anam')formAnam(S.atual);
+  else if(a==='visita'){const p=S.pac.get(S.atual),h=hoje();if((p.historico||[]).includes(h))return toast('Atendimento de hoje já registrado.');const patch={ultima:h,historico:[h,...(p.historico||[])].slice(0,200)};if(p.situacao==='Arquivo morto'){patch.situacao='Ativo';toast('Ficha voltou ao arquivo ativo: retire a pasta da caixa '+(p.caixa||'do arquivo morto')+'.')}else toast('Atendimento registrado.');try{await upd(p.numero,patch)}catch(x){toast(erroMsg(x),true)}}
+  else if(a==='retirar'){const prof=($('#retProf')||{}).value?.trim();if(!prof){toast('Informe o profissional que vai atender.',true);$('#retProf').focus();return}retirar(S.atual,prof)}
+  else if(a==='devolver')devolver(b.dataset.n||S.atual);
+  else if(a==='salvarObs')salvarObs(b.dataset.n);
+  else if(a==='fecharDia')fecharDia();
+  else if(a==='rPer')periodo(b.dataset.p);
+  else if(a==='rXlsx')relXlsx();
+  else if(a==='rPrint')relPrint();
+  else if(a==='pdoc')imprimirDoc(b.dataset.d);
+  else if(a==='anamAssinar')assinarAnam();
+  else if(a==='anamSalvarImp'){S.impAposSalvar=true;$('#fAnam').requestSubmit()}
+  else if(a==='doc')abrirDoc(b.dataset.d);
+  else if(a==='baixar')baixar();
+  else if(a==='imprimir')imprimir();
+  else if(a==='logoPadrao'){S.logoNovo='';$('#logoPrev').src=S.logoPadrao||'';toast('Logo padrão selecionada. Clique em Salvar configurações.')}
+  else if(a==='testeImp'){S.falhaDireta=false;const now=new Date();imprimirDireto(folha(`<div class="dh"><h2>Página de teste</h2></div><p>Se esta folha saiu na impressora com a logo no topo, a marca d'água ao centro e as margens certas, a impressão do sistema está funcionando.</p><p>Impresso em ${dataBR(now)} às ${horaBR(now)}.</p>`),'Teste de impressão').then(r=>{if(r)toast(r==='direta'?'Teste enviado direto para a impressora padrão.':'Teste enviado para impressão.')})}
+  else if(a==='rImprimir')imprimirDireto(relCorpo(relDados()),'Relatório de prontuários').then(ok=>{if(ok)toast(ok==='direta'?'Relatório enviado direto para a impressora padrão.':'Relatório enviado para impressão.')});
+  else if(a==='instalar'){const m=b.dataset.m,f=S.desk&&S.desk.install&&S.desk.install[m];if(f)f().then(r=>{if(r==='installed')toast('App instalado. Abra-o pelos seus aplicativos para imprimir direto.');else if(r==='failed'||r==='unavailable')toast('Não foi possível '+(m==='open'?'abrir':'instalar')+' o app aqui.',true)}).catch(()=>toast('Não foi possível '+(m==='open'?'abrir':'instalar')+' o app aqui.',true))}
+  else if(a==='fechar')$('#ov').hidden=true;
+  else if(a==='xlsx')exportar();
+  else if(a==='modelo')modelo();
+  else if(a==='importar')importar();
+  else if(a==='usarAntiga')usarAntiga(b.dataset.n);
+  else if(a==='mais'){S.lim+=200;arquivo()}
+  else if(a==='tSel')termos(b.dataset.k);
+  else if(a==='tNovo')termos('__novo');
+  else if(a==='tDel')apagarTermo();
+  else if(a==='tIns'){const t=$('#tCorpo');if(!t||t.readOnly)return;const s=t.selectionStart,ins='{{'+b.dataset.c+'}}';t.value=t.value.slice(0,s)+ins+t.value.slice(t.selectionEnd);t.focus();t.selectionStart=t.selectionEnd=s+ins.length}
+});
+$('#q').addEventListener('input',mascara);
+$('#q').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const h=$('#res .hit');if(h)abrir(h.dataset.n);else if(!$('#bNovo').disabled)formCad(null,dig($('#q').value))});
+$('#legado').addEventListener('change',e=>{$('#legCampos').hidden=!e.target.checked;numPrev()});
+$('#fCad').addEventListener('submit',salvarCad);
+$('#fCad').elements.cpf.addEventListener('input',e=>{e.target.value=fCPF(e.target.value.replace(/\D/g,'').slice(0,11))});
+$('#fCad').elements.tel.addEventListener('blur',e=>{e.target.value=fTel(e.target.value)});
+$('#fCad').elements.nome.addEventListener('blur',sugerirAntiga);
+$('#impFile').addEventListener('change',e=>previa(e.target.files[0]));
+$('#fAnam').addEventListener('submit',salvarAnam);
+document.addEventListener('submit',e=>{if(e.target.id==='fTermo')salvarTermo(e)});
+$('#fCfg').addEventListener('submit',salvarCfg);
+$('#mProc').addEventListener('input',renderDoc);
+$('#logoFile').addEventListener('change',e=>{const fl=e.target.files[0];if(!fl)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,600/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);S.logoNovo=cv.toDataURL('image/png');$('#logoPrev').src=S.logoNovo;toast('Logo carregada. Clique em Salvar configurações.')};im.src=rd.result};rd.readAsDataURL(fl)});
+$('#impDireta').addEventListener('change',e=>{try{localStorage.setItem('impDireta',e.target.checked?'1':'0')}catch(x){}S.falhaDireta=false});
+document.addEventListener('input',e=>{const n=e.target.dataset&&e.target.dataset.obs;if(n)S.obsDraft[n]=e.target.value});
+document.addEventListener('focusout',e=>{if(e.target.closest&&(e.target.closest('#v-fora')||e.target.closest('#v-pac')))setTimeout(()=>{const ae=document.activeElement;if(!(ae&&ae.matches&&ae.matches('input,textarea')))refresh()},300)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='retProf')$('[data-a=retirar]').click()});
+$('#rDe').addEventListener('change',relatorio);$('#rAte').addEventListener('change',relatorio);
+$('#fSit').addEventListener('change',()=>{S.lim=200;arquivo()});$('#fExtra').addEventListener('change',()=>{S.lim=200;arquivo()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)$('#ov').hidden=true});
+$('#q').focus();
+fetch('logo-monmed.png').then(r=>r.ok?r.blob():Promise.reject()).then(b=>new Promise(ok=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.readAsDataURL(b)})).then(u=>{S.logoPadrao=u;if(S.view==='config')$('#logoPrev').src=logo()}).catch(()=>{});
+APP.termosPadrao().then(j=>{TPL0=j||{};if(S.view==='termos')termos();else if(S.view==='pac'&&S.atual)abrir(S.atual)}).catch(()=>toast('Não foi possível carregar os termos padrão. Recarregue a página.',true));
+
+/* ---------- conexão ---------- */
+(async()=>{
+  const C=window.APP;
+  const [db,user,dl,desk]=C&&C.use?await Promise.all([C.use('db'),C.use('user'),C.use('downloads'),C.use('desktop')].map(p=>p.catch(()=>null))):[null,null,null,null];
+  S.dl=dl;S.desk=desk;
+  if(desk&&desk.app&&desk.app.dock)desk.app.dock.setIcon(icone()).catch(()=>{});
+  if(desk&&!desk.window&&desk.install)desk.install.state().then(st=>{const b=$('#bInstalar');if(st==='available'){b.hidden=false;b.dataset.m='request';b.textContent='Instalar app (impressão direta)'}else if(st==='installed'&&desk.install.open){b.hidden=false;b.dataset.m='open';b.textContent='Abrir app (impressão direta)'}}).catch(()=>{});
+  if(!db){
+    S.demo=true;S.pronto=true;status('Modo demonstração — nada é salvo','warn');
+    const h=hoje();
+    [['00001','Ana Beatriz Souza Lima','52998224725','1988-04-12','11987654321',{r:{objetivo:'Linhas de expressão na testa',profissao:'Professora'},em:new Date().toISOString()}],['00002','Carla Mendes Rocha','11144477735','1975-09-30','11991234567',null],['00003','Juliana Prado Alves','12345678909','1992-01-08','11976543210',null]]
+      .forEach(([n,nome,cpf,nasc,tel,an])=>S.pac.set(n,{numero:n,nome,cpf,nasc,tel,situacao:'Ativo',primeira:h,ultima:h,historico:[h],anamnese:an,impressoes:[],obs:'Exemplo fictício'}));
+    refresh();return;
+  }
+  S.db=db;
+  try{const ce=user&&await user.canEdit();S.canEdit=ce===false?false:true}catch(x){}
+  try{const cw=user&&await user.can('data.write');S.podeGravar=cw===false?false:true}catch(x){}
+  const tm=setTimeout(()=>status('O arquivo ainda não respondeu…','warn'),10000);
+  db.collection('pacientes').onSnapshot(snap=>{
+    const m=new Map();for(const d of snap.docs){const x=d.data();if(x&&x.nome)m.set(d.id,{...x,numero:d.id})}S.pac=m;
+    if(!snap.metadata.fromCache){clearTimeout(tm);S.pronto=true;status('Arquivo conectado · '+m.size+' prontuários','ok')}
+    refresh();
+  },()=>{clearTimeout(tm);status('Sem acesso ao arquivo','bad')});
+  db.doc('config/clinica').onSnapshot(s=>{S.cfg={...CFG0,...(s.exists?s.data():{})};refresh();if(S.view==='config')config()},()=>{});
+  db.collection('fechamentos').onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]=d.data();S.fech=o;if(S.view==='fora')fora();else if(S.view==='rel')relatorio()},()=>{});
+  db.collection('termos').onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]=d.data();S.termos=o;if(S.view==='termos')termos()},()=>{});
+})();
+}
+</script>
+</body>
+</html>
