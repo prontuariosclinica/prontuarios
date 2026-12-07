@@ -1,7 +1,7 @@
 {
   "name": "prontuarios",
-  "productName": "Prontuários",
-  "version": "1.0.1",
+  "productName": "Prontuarios",
+  "version": "1.0.2",
   "description": "Sistema de Prontuários — busca, cadastro, termos e impressão",
   "main": "main.js",
   "author": "Clínica",
@@ -17,7 +17,7 @@
   },
   "build": {
     "appId": "br.com.clinica.prontuarios",
-    "productName": "Prontuários",
+    "productName": "Prontuarios",
     "files": [
       "main.js",
       "preload.js",
@@ -64,10 +64,13 @@
       "identity": "-",
       "artifactName": "Prontuarios-Instalador-Mac.${ext}",
       "hardenedRuntime": false,
-      "gatekeeperAssess": false
+      "gatekeeperAssess": false,
+      "extendInfo": {
+        "CFBundleDisplayName": "Prontuários"
+      }
     },
     "dmg": {
-      "title": "Prontuários",
+      "title": "Prontuarios",
       "backgroundColor": "#ffffff",
       "window": {
         "width": 540,
