@@ -1,0 +1,74 @@
+{
+  "name": "prontuarios",
+  "productName": "Prontuários",
+  "version": "1.0.0",
+  "description": "Sistema de Prontuários — busca, cadastro, termos e impressão",
+  "main": "main.js",
+  "author": "Clínica",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "35.7.5",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "br.com.clinica.prontuarios",
+    "productName": "Prontuários",
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.html",
+      "app.json",
+      "build/icon.png"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Prontuarios-Instalador-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Prontuários",
+      "language": "1046"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.medical",
+      "identity": "-",
+      "artifactName": "Prontuarios-Instalador-Mac.${ext}",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "dmg": {
+      "title": "Prontuários"
+    },
+    "publish": null
+  }
+}

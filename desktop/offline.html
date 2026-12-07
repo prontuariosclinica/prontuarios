@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prontuários — sem conexão</title>
+<style>
+:root{color-scheme:light}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fff;color:#151515;font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:520px;padding:32px}
+h1{font-size:28px;line-height:1.1;margin:0 0 12px}
+p{margin:0 0 18px;color:#4a4a46}
+button{min-height:48px;padding:0 22px;border-radius:10px;border:0;background:#151515;color:#fff;font:600 16px system-ui;cursor:pointer}
+small{display:block;margin-top:16px;color:#6a6a66}
+</style>
+</head>
+<body>
+<main>
+  <h1>Sem conexão com o sistema</h1>
+  <p>O computador não conseguiu acessar a internet ou o servidor do sistema. Confira o Wi-Fi ou o cabo de rede.</p>
+  <button id="b">Tentar de novo</button>
+  <small id="s">Tentando de novo automaticamente a cada 15 segundos.</small>
+</main>
+<script>
+{
+  const tentar = () => { if (window.prontuarios) window.prontuarios.recarregar(); else location.reload(); };
+  document.getElementById('b').addEventListener('click', tentar);
+  setInterval(() => { if (navigator.onLine) tentar(); }, 15000);
+  window.addEventListener('online', tentar);
+}
+</script>
+</body>
+</html>
