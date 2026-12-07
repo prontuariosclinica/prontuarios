@@ -1,0 +1,5 @@
+node_modules/
+desktop/dist/
+.DS_Store
+# os textos dos termos ficam só no banco de dados
+supabase/02_termos_padrao.sql
